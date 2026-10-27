@@ -1,0 +1,25 @@
+# Levanta el front junto con la API y la DB del repo hermano (clonado al lado: ../harasmanager-api).
+# Solo front: `make dev` alcanza; esto es para probar la integración completa.
+name: harasmanager
+
+include:
+  - path: ../harasmanager-api/docker-compose.yml
+
+services:
+  web:
+    build:
+      context: .
+      target: dev
+    environment:
+      VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+      VITE_SUPABASE_ANON: ${VITE_SUPABASE_ANON}
+      VITE_API_URL: http://localhost:8000
+      VITE_API_DOMINIOS: ${VITE_API_DOMINIOS:-}
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./index.html:/app/index.html
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api

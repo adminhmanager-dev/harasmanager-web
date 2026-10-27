@@ -1,0 +1,214 @@
+@import "tailwindcss";
+
+@theme {
+  /* Sistema visual "Talabartería Digital" */
+  --color-app: #FEF6E4;
+  --color-surface: #FFFCF8;
+  --color-surface-alt: #F9F1DF;
+  --color-brand: #8C6828;
+  --color-brand-hover: #6B4E1D;
+  --color-text-primary: #2C2C2C;
+  --color-text-secondary: #736B5E;
+  --color-status-success-bg: #E2EBDD;
+  --color-status-success-text: #4A6B46;
+  --color-status-warning-bg: #FDF1DB;
+  --color-status-warning-text: #B27B2B;
+  --shadow-card: 0 8px 24px rgba(140, 104, 40, 0.08);
+  --shadow-physical: 0 4px 0 #6B4E1D;
+  --font-sans: 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+
+  --color-brand-50:  #FEF6E4;
+  --color-brand-100: #FDE9BF;
+  --color-brand-200: #F7D08A;
+  --color-brand-300: #E8B455;
+  --color-brand-400: #C49435;
+  --color-brand-500: #A87C2F;
+  --color-brand-600: #9B712A;
+  --color-brand-700: #8C6828;
+  --color-brand-800: #6B4E1E;
+  --color-brand-900: #3D2D10;
+  --color-brand-950: #241A09;
+}
+
+:root {
+  --color-charcoal: #2C2C2C;
+  --color-gold: #8B6914;
+  --color-gold-light: #A67C1A;
+  --color-gold-soft: #D4B483;
+  --color-gold-pale: #F5EDD8;
+  --color-cream: #FAF8F3;
+  --color-off-white: #F0EDE6;
+  --font-display: 'Cormorant Garamond', serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background-color: #09090b; /* zinc-950 */
+    color: #f4f4f5;            /* zinc-100 */
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  #root {
+    min-height: 100svh;
+  }
+}
+
+/*
+ * Talabartería Digital
+ * Scopeado al layout autenticado para no alterar la landing ni las pantallas
+ * de acceso. Estas reglas reinterpretan las utilities ya usadas por todas las
+ * vistas; así preservamos su lógica y evitamos duplicar componentes.
+ */
+.hm-app {
+  color: #2C2C2C;
+  background:
+    radial-gradient(circle at 88% 5%, rgba(196, 148, 53, .12), transparent 26rem),
+    #FEF6E4;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.hm-app .font-mono,
+.hm-app [class*="tabular-nums"] {
+  font-family: 'DM Mono', monospace;
+}
+
+/* Superficies cálidas y elevadas */
+.hm-app .bg-white {
+  background-color: #FFFCF8;
+}
+
+.hm-app .bg-slate-50,
+.hm-app .bg-slate-50\/50,
+.hm-app .bg-slate-50\/80,
+.hm-app .bg-slate-100 {
+  background-color: #F9F1DF;
+}
+
+.hm-app .border-slate-100,
+.hm-app .border-slate-200,
+.hm-app .border-slate-300 {
+  border-color: rgba(140, 104, 40, .14);
+}
+
+.hm-app .text-slate-900,
+.hm-app .text-slate-800,
+.hm-app .text-slate-700 {
+  color: #2C2C2C;
+}
+
+.hm-app .text-slate-600,
+.hm-app .text-slate-500,
+.hm-app .text-slate-400 {
+  color: #736B5E;
+}
+
+/* Las tarjetas existentes ganan volumen sin perder sus dimensiones. */
+.hm-app :is(div, section, article)[class*="rounded-xl"][class*="border"][class*="bg-white"],
+.hm-app :is(div, section, article)[class*="rounded-2xl"][class*="border"][class*="bg-white"] {
+  border-color: rgba(140, 104, 40, .12);
+  box-shadow: 0 8px 24px rgba(140, 104, 40, .08);
+}
+
+/* Controles con tacto más amable y un foco accesible. */
+.hm-app :is(input, select, textarea) {
+  background-color: #FFFCF8;
+  border-color: rgba(140, 104, 40, .22);
+  color: #2C2C2C;
+}
+
+.hm-app :is(input, select, textarea):focus {
+  border-color: #8C6828;
+  outline: 3px solid rgba(140, 104, 40, .13);
+  outline-offset: 1px;
+}
+
+/* Botones de marca: sombra sólida que se comporta como una pieza física. */
+.hm-app :is(button, a)[class*="bg-brand-600"],
+.hm-app :is(button, a)[class*="bg-brand-700"] {
+  background-color: #8C6828;
+  box-shadow: 0 4px 0 #6B4E1D;
+  transform: translateY(0);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 160ms ease;
+}
+
+.hm-app :is(button, a)[class*="bg-brand-600"]:hover,
+.hm-app :is(button, a)[class*="bg-brand-700"]:hover {
+  background-color: #6B4E1D;
+}
+
+.hm-app :is(button, a)[class*="bg-brand-600"]:active,
+.hm-app :is(button, a)[class*="bg-brand-700"]:active {
+  box-shadow: none;
+  transform: translateY(4px);
+}
+
+.hm-app table tbody tr:nth-child(even) {
+  background-color: rgba(249, 241, 223, .62);
+}
+
+.hm-app table tbody tr {
+  border-color: rgba(140, 104, 40, .10);
+}
+
+.hm-content-scroll {
+  scrollbar-color: rgba(140, 104, 40, .35) transparent;
+  scrollbar-width: thin;
+}
+
+/* iOS Safari hace auto-zoom al enfocar un input con font-size < 16px, y como
+   la navegación post-login es client-side (SPA), ese zoom queda pegado en la
+   pantalla siguiente. Fuera de @layer para que gane por encima de las
+   utilities de Tailwind (text-sm, etc.) sin necesidad de tocar cada input. */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Animaciones de scroll reveal para la landing */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+[data-reveal].is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+[data-reveal][data-delay="100"] { transition-delay: 0.1s; }
+[data-reveal][data-delay="200"] { transition-delay: 0.2s; }
+[data-reveal][data-delay="300"] { transition-delay: 0.3s; }
+[data-reveal][data-delay="400"] { transition-delay: 0.4s; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal],
+  [data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* La FAQ de la landing usa <details> nativos: ocultamos el marcador por defecto
+   (el chevron lo pone el componente). */
+.landing-faq summary::-webkit-details-marker { display: none; }
+.landing-faq summary { list-style: none; }
+
+/* Barra de progreso indeterminada — CaballosPage loading */
+@keyframes indeterminate {
+  0%   { width: 15%; margin-left: 0; }
+  50%  { width: 45%; margin-left: 30%; }
+  100% { width: 15%; margin-left: 85%; }
+}
