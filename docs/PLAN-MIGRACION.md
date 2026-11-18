@@ -91,7 +91,7 @@ Borrar el camino Supabase dominio por dominio; sacar supabase-js de todo salvo A
 
 | Service | Líneas | RPCs | Storage/Functions | Ticket |
 |---|---|---|---|---|
-| crianzaService | 972 | 15 | — | WEB-010, WEB-023 |
+| crianzaService | 1002 | 15 | — | WEB-010, WEB-023 |
 | caballoService | 617 | 8 | — | WEB-021 |
 | historialService | 424 | 3 | storage | WEB-024, WEB-031 |
 | superAdminService | 403 | 2 | 3 functions | WEB-027 |

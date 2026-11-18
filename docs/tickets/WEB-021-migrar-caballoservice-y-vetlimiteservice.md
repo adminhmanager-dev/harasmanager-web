@@ -12,6 +12,11 @@
 
 `caballoService.ts` (617 líneas, 8 RPCs) + `vetLimiteService.ts` (6 RPCs). Dominios `caballos` y `vet`. Incluye listados por rol, alta/edición, baja, operaciones de vet, límite freemium. Partir en sub-PRs: listados → escritura sociedad → operaciones vet.
 
+Consumidor nuevo desde el PR #137 del legado: **Yeguas preñadas** (`/prenadas`) usa
+`listar`/`listarDelVeterinario` y filtra por `prenada` y `fecha_prenez`; esos campos tienen que
+seguir viniendo en el camino API. `NuevoCaballoModal` ahora acepta `initialValues` (fecha de
+nacimiento, categoría, padre y madre) y `CaballosPage` lo abre desde `location.state.nuevoCaballo`.
+
 ## Terminado cuando
 
 - [ ] `importarCaballos` (utils) sigue funcionando: la importación masiva pasa por el endpoint de alta
