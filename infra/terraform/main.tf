@@ -42,8 +42,8 @@ resource "vercel_project" "web" {
     type = "github"
     repo = var.github_repo
   }
-  build_command   = "bun run build"
-  install_command = "bun install --frozen-lockfile"
+  build_command   = "npm run build"
+  install_command = "npm ci"
 }
 
 locals {

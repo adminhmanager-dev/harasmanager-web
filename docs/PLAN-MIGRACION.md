@@ -1,6 +1,6 @@
 # Plan de migración del front — fases y tickets
 
-> Generado por `scripts/gen-tickets.ts` (`bun run scripts/gen-tickets.ts`). Para marcar un ticket
+> Generado por `scripts/gen-tickets.ts` (`node scripts/gen-tickets.ts`). Para marcar un ticket
 > como hecho, poner `done: true` en la lista y regenerar.
 
 **Progreso:** 2/22 tickets. Las dependencias `API-*` viven en el repo `harasmanager-api`
@@ -25,7 +25,7 @@ WEB-050 (todo por API) ──▶ API-101 (movimiento de datos) ──▶ WEB-051
 
 ## Fase 0 — Fundaciones
 
-Repo con bun, cliente API, tipos generados, CI.
+Repo con Node 24 + npm, cliente API, tipos generados, CI.
 
 | | Ticket | Título | Agente | Depende de | Est. |
 |---|---|---|---|---|---|

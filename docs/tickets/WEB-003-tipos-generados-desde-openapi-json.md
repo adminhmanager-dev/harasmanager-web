@@ -10,7 +10,7 @@
 
 ## Qué hay que hacer
 
-`bun add -d openapi-typescript`; `make gen-api` genera `src/types/api.generated.ts` desde la API local (o `OPENAPI_URL`). Helper `type Api<'GET', '/me'>` para extraer tipos de respuesta. El archivo se commitea y CI verifica que esté al día contra el `openapi.json` del repo api (job que lo descarga del último artefacto de CI de la API).
+`npm install -D openapi-typescript`; `make gen-api` genera `src/types/api.generated.ts` desde la API local (o `OPENAPI_URL`). Helper `type Api<'GET', '/me'>` para extraer tipos de respuesta. El archivo se commitea y CI verifica que esté al día contra el `openapi.json` del repo api (job que lo descarga del último artefacto de CI de la API).
 
 ## Terminado cuando
 

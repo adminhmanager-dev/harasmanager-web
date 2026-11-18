@@ -1,6 +1,6 @@
 /**
  * Genera docs/tickets/WEB-*.md y docs/PLAN-MIGRACION.md a partir de TICKETS.
- * Correr: `bun run scripts/gen-tickets.ts`. Para marcar uno hecho: `done: true`.
+ * Correr: `node scripts/gen-tickets.ts`. Para marcar uno hecho: `done: true`.
  */
 import { mkdirSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -19,7 +19,7 @@ type Ticket = {
 }
 
 const FASES: Record<number, [string, string]> = {
-  0: ['Fundaciones', 'Repo con bun, cliente API, tipos generados, CI.'],
+  0: ['Fundaciones', 'Repo con Node 24 + npm, cliente API, tipos generados, CI.'],
   1: ['Slice vertical', 'La transferencia embrionaria va por la API con flag, sin tocar componentes.'],
   2: ['Migración por dominio', 'Un service por ticket, de menor a mayor riesgo, en el mismo orden que el repo api.'],
   3: ['Auth, storage y pagos', 'Perfil desde /me, signed URLs desde la API, checkout por la API.'],
@@ -29,13 +29,13 @@ const FASES: Record<number, [string, string]> = {
 
 const TICKETS: Ticket[] = [
   { id: 'WEB-001', fase: 0, titulo: 'Repo con bun, Makefile, Docker y CI', agente: 'dev-frontend', dep: [], est: 'S', done: true,
-    desc: 'Copia del `frontend/` legado como raíz del repo; `bun.lock`; `Makefile` (`setup/dev/check`); `Dockerfile` dev/prod (nginx) y `docker-compose.yml` que incluye el del repo api; GitHub Actions con `bun run check`.',
+    desc: 'Copia del `frontend/` legado como raíz del repo; `bun.lock`; `Makefile` (`setup/dev/check`); `Dockerfile` dev/prod (nginx) y `docker-compose.yml` que incluye el del repo api; GitHub Actions con `bun run check`. **2026-11-18:** bun reemplazado por Node 24 + npm (ADR-009 del repo api).',
     ok: ['`make setup && make dev` en limpio', 'CI verde', 'Lint 0 errores, tests y build iguales a los del repo legado'] },
   { id: 'WEB-002', fase: 0, titulo: 'Cliente API y feature flags por dominio', agente: 'migrador-services', dep: ['WEB-001'], est: 'S', done: true,
     desc: '`src/lib/api.ts`: `api.get/post/put/patch/delete` con el token de Supabase, `ApiError {status, code, detail}`, `usaApi(dominio)` leyendo `VITE_API_URL` + `VITE_API_DOMINIOS` (ADR-008 del repo api). Tipos de env en `vite-env.d.ts`. `.env.example` actualizado.',
     ok: ['Tests de `usaApi` (sin URL, dominio ausente, presente, `*`)', 'Sin `VITE_API_URL` la app se comporta exactamente como hoy'] },
   { id: 'WEB-003', fase: 0, titulo: 'Tipos generados desde openapi.json', agente: 'migrador-services', dep: ['WEB-002', 'API-012'], est: 'S',
-    desc: '`bun add -d openapi-typescript`; `make gen-api` genera `src/types/api.generated.ts` desde la API local (o `OPENAPI_URL`). Helper `type Api<\'GET\', \'/me\'>` para extraer tipos de respuesta. El archivo se commitea y CI verifica que esté al día contra el `openapi.json` del repo api (job que lo descarga del último artefacto de CI de la API).',
+    desc: '`npm install -D openapi-typescript`; `make gen-api` genera `src/types/api.generated.ts` desde la API local (o `OPENAPI_URL`). Helper `type Api<\'GET\', \'/me\'>` para extraer tipos de respuesta. El archivo se commitea y CI verifica que esté al día contra el `openapi.json` del repo api (job que lo descarga del último artefacto de CI de la API).',
     ok: ['`src/types/api.generated.ts` commiteado y protegido de edición manual (deny en `.claude/settings.json`)', 'Job de CI que falla si está desactualizado'] },
   { id: 'WEB-004', fase: 0, titulo: 'Manejo global de ApiError y sesión', agente: 'dev-frontend', dep: ['WEB-002'], est: 'S',
     desc: 'Interceptar `ApiError`: 401 ⇒ cerrar sesión y redirigir a login; 403/404 ⇒ toast con `detail`; 422 `business_rule` ⇒ mostrar `detail` en el formulario. Un helper `mostrarErrorApi(e)` en `utils/error.ts` que también entiende los errores de Supabase que ya existen.',
@@ -102,7 +102,7 @@ const TICKETS: Ticket[] = [
 ]
 
 const EST = { S: 'S (½ día)', M: 'M (1–2 días)', L: 'L (3–5 días)', XL: 'XL (> 1 semana, partir en sub-PRs)' }
-const root = join(import.meta.dir, '..')
+const root = join(import.meta.dirname, '..')
 const ticketsDir = join(root, 'docs', 'tickets')
 mkdirSync(ticketsDir, { recursive: true })
 for (const f of readdirSync(ticketsDir)) if (f.startsWith('WEB-')) unlinkSync(join(ticketsDir, f))
@@ -148,7 +148,7 @@ ${t.ok.map((c) => `- [${t.done ? 'x' : ' '}] ${c}`).join('\n')}
 const hechos = TICKETS.filter((t) => t.done).length
 let plan = `# Plan de migración del front — fases y tickets
 
-> Generado por \`scripts/gen-tickets.ts\` (\`bun run scripts/gen-tickets.ts\`). Para marcar un ticket
+> Generado por \`scripts/gen-tickets.ts\` (\`node scripts/gen-tickets.ts\`). Para marcar un ticket
 > como hecho, poner \`done: true\` en la lista y regenerar.
 
 **Progreso:** ${hechos}/${TICKETS.length} tickets. Las dependencias \`API-*\` viven en el repo \`harasmanager-api\`

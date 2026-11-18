@@ -10,7 +10,7 @@
 
 ## Qué hay que hacer
 
-Copia del `frontend/` legado como raíz del repo; `bun.lock`; `Makefile` (`setup/dev/check`); `Dockerfile` dev/prod (nginx) y `docker-compose.yml` que incluye el del repo api; GitHub Actions con `bun run check`.
+Copia del `frontend/` legado como raíz del repo; `bun.lock`; `Makefile` (`setup/dev/check`); `Dockerfile` dev/prod (nginx) y `docker-compose.yml` que incluye el del repo api; GitHub Actions con `bun run check`. **2026-11-18:** bun reemplazado por Node 24 + npm (ADR-009 del repo api).
 
 ## Terminado cuando
 
