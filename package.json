@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:local": "vite --mode supabase-local",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
