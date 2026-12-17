@@ -45,18 +45,42 @@ const TICKETS: Ticket[] = [
     desc: 'En `crianzaService.ts`, solo `registrarTransferencia`: `usaApi(\'cria_transferencia\')` ⇒ `api.post(\'/cria/transferencias\')`; si no, la RPC actual. Adaptar la respuesta al tipo que ya consume `crianzaStore`. Es el primer dominio real; valida el patrón entero.',
     ok: ['Con flag apagado nada cambia (test)', 'Con flag prendido contra la API de staging, la transferencia queda igual que por RPC (comparar filas, ticket API-041)', 'Preview de Vercel con `VITE_API_DOMINIOS=cria_transferencia`'] },
 
-  { id: 'WEB-020', fase: 2, titulo: 'Migrar catalogoService', agente: 'migrador-services', dep: ['WEB-010', 'API-050'], est: 'S',
+  { id: 'WEB-020', fase: 2, titulo: 'Migrar catalogoService', agente: 'migrador-services', dep: ['WEB-010', 'API-050'], est: 'S', parcial: true,
     desc: '13 funciones de solo lectura. Dominio `catalogos`. Cachear en memoria en el service (hoy se repiten las queries).',
     ok: ['Ambos caminos testeados', 'Flag prendido en producción tras una semana en preview'] },
   { id: 'WEB-021', fase: 2, titulo: 'Migrar caballoService (y vetLimiteService)', agente: 'migrador-services', dep: ['WEB-020', 'API-052', 'API-063'], est: 'L',
-    desc: '`caballoService.ts` (617 líneas, 8 RPCs) + `vetLimiteService.ts` (6 RPCs). Dominios `caballos` y `vet`. Incluye listados por rol, alta/edición, baja, operaciones de vet, límite freemium. Partir en sub-PRs: listados → escritura sociedad → operaciones vet.',
+    desc: `\`caballoService.ts\` (617 líneas, 8 RPCs) + \`vetLimiteService.ts\` (6 RPCs). Dominios \`caballos\` y \`vet\`. Incluye listados por rol, alta/edición, baja, operaciones de vet, límite freemium. Partir en sub-PRs: listados → escritura sociedad → operaciones vet.
+
+Consumidor nuevo desde el PR #137 del legado: **Yeguas preñadas** (\`/prenadas\`) usa
+\`listar\`/\`listarDelVeterinario\` y filtra por \`prenada\` y \`fecha_prenez\`; esos campos tienen que
+seguir viniendo en el camino API. \`NuevoCaballoModal\` ahora acepta \`initialValues\` (fecha de
+nacimiento, categoría, padre y madre) y \`CaballosPage\` lo abre desde \`location.state.nuevoCaballo\`.`,
     ok: ['`importarCaballos` (utils) sigue funcionando: la importación masiva pasa por el endpoint de alta', 'Tests de ambos caminos por función', 'Sin cambios en `pages/caballos`'] },
   { id: 'WEB-022', fase: 2, titulo: 'Migrar campoService, tagService, marcaService, empresaService', agente: 'migrador-services', dep: ['WEB-021', 'API-053', 'API-054', 'API-051'], est: 'S',
     desc: 'Services chicos de la sociedad. Dominios `campos`, `tags`, `sociedades`.',
     ok: ['Ambos caminos testeados'] },
   { id: 'WEB-023', fase: 2, titulo: 'Migrar crianzaService completo y vaciar crianzaStore de reglas', agente: 'migrador-services', dep: ['WEB-021', 'API-057'], est: 'XL',
-    desc: '`crianzaService.ts` (972 líneas, 15 RPCs). Dominio `cria` (absorbe `cria_transferencia`). **`reglasParaRegistro` y `sincronizarVencidos` salen de `crianzaStore.ts`** en el camino API: el backend devuelve los recordatorios generados y los estados ya recalculados. El store queda como cache de UI. Partir en sub-PRs por sub-dominio (registros, flushings/embriones, ecografías, recordatorios, ranking/parentesco, eliminaciones, configuración del vet).',
-    ok: ['`crianzaStore.test.ts` adaptado: las reglas se testean en el repo api, acá solo el cache', 'Calendario, panel reproductivo, descendencia y estadísticas sin cambios visibles', 'Ambos caminos testeados'] },
+    desc: `\`crianzaService.ts\` (1002 líneas, 15 RPCs). Dominio \`cria\` (absorbe \`cria_transferencia\`). **\`reglasParaRegistro\` y \`sincronizarVencidos\` salen de \`crianzaStore.ts\`** en el camino API: el backend devuelve los recordatorios generados y los estados ya recalculados. El store queda como cache de UI. Partir en sub-PRs por sub-dominio (registros, flushings/embriones, ecografías, recordatorios, ranking/parentesco, eliminaciones, configuración del vet).
+
+### Cambios del legado a tener en cuenta (PRs #136–#138)
+
+- **Nueva función \`listarInseminaciones(sociedadId?)\`** (#137): lectura directa de
+  \`cria_registro_clinico\` (chip \`IN\`, con padrillo). Sin \`sociedadId\` devuelve lo del vet. Necesita
+  su endpoint en API-057.
+- **Nueva pantalla Yeguas preñadas** (\`pages/estadisticas/PrenadasPage.tsx\`, ruta \`/prenadas\`, roles
+  admin/veterinario/piloto): usa \`listarTransferencias\`/\`listarTransferenciasVet\` +
+  \`listarInseminaciones\` (si fallan, la lista sale igual sin progenitores) y
+  \`caballoService.listar\`/\`listarDelVeterinario\`. El botón "Nació" navega a \`/caballos\` con
+  \`state.nuevoCaballo\` para abrir el alta con progenitores precargados.
+- **Estadísticas por caballo** (#136) ya no llama a \`listarFlushingsPorCaballo\` /
+  \`listarEmbrionesPorDonante\`: carga \`listarFlushings\` + \`listarTodosEmbriones\` (o las \`*Vet\`)
+  y filtra en memoria al elegir un caballo.
+- **Descendencia** (#138) muestra por defecto los primeros 30 caballos en una tabla y el buscador
+  filtra en vivo; no cambia qué funciones del service usa.
+- **Flushing/Ovulados** (#136) muestra solo receptoras ovuladas (filtro en el cliente sobre
+  \`ovuladosPorDia\`). **Registro de cría**: el campo "Fecha de flushing programada" ya no se edita
+  y "Días post-OV" solo aparece al editar un registro existente.`,
+    ok: ['`crianzaStore.test.ts` adaptado: las reglas se testean en el repo api, acá solo el cache', 'Calendario, panel reproductivo, descendencia, estadísticas y yeguas preñadas sin cambios visibles', 'Ambos caminos testeados'] },
   { id: 'WEB-024', fase: 2, titulo: 'Migrar historialService', agente: 'migrador-services', dep: ['WEB-021', 'API-056'], est: 'M',
     desc: 'Consultas, medicamentos, partes afectadas, anulación. Dominio `historial`. Las imágenes de consulta esperan WEB-031.',
     ok: ['Anular solo por el autor (la API devuelve 403; la UI ya oculta el botón)', 'Ambos caminos testeados'] },
@@ -179,7 +203,7 @@ plan += `## Inventario de services a migrar
 
 | Service | Líneas | RPCs | Storage/Functions | Ticket |
 |---|---|---|---|---|
-| crianzaService | 972 | 15 | — | WEB-010, WEB-023 |
+| crianzaService | 1002 | 15 | — | WEB-010, WEB-023 |
 | caballoService | 617 | 8 | — | WEB-021 |
 | historialService | 424 | 3 | storage | WEB-024, WEB-031 |
 | superAdminService | 403 | 2 | 3 functions | WEB-027 |
