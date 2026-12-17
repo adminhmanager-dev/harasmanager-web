@@ -6,8 +6,8 @@ import {
   type LeadManualInput,
   crearLeadManual,
   actualizarLead,
+  listarLeads,
 } from '../../services/leadsService'
-import { getSupabaseClient } from '../../lib/supabase'
 import Spinner from '../../components/ui/Spinner'
 
 // ─── Config de estados ────────────────────────────────────────────────────────
@@ -360,13 +360,7 @@ export default function LeadsTab() {
     setLoading(true)
     setError(null)
     try {
-      const supabase = getSupabaseClient()
-      const { data, error: err } = await supabase
-        .from('lead')
-        .select('*')
-        .order('created_at', { ascending: false })
-      if (err) throw err
-      setLeads((data ?? []) as LeadCompleto[])
+      setLeads(await listarLeads())
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al cargar leads.')
     } finally {

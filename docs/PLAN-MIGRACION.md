@@ -3,7 +3,7 @@
 > Generado por `scripts/gen-tickets.ts` (`node scripts/gen-tickets.ts`). Para marcar un ticket
 > como hecho, poner `done: true` en la lista y regenerar.
 
-**Progreso:** 4/22 tickets. Las dependencias `API-*` viven en el repo `harasmanager-api`
+**Progreso:** 5/22 tickets. Las dependencias `API-*` viven en el repo `harasmanager-api`
 (`docs/PLAN-MIGRACION.md` de ese repo tiene el plan completo del backend y los ADRs).
 
 ## Principios
@@ -56,7 +56,7 @@ Un service por ticket, de menor a mayor riesgo, en el mismo orden que el repo ap
 | ⬜ | [WEB-025](tickets/WEB-025-migrar-sanidadservice-y-sacar-la-logica-de-los-mod.md) | Migrar sanidadService y sacar la lógica de los modales | `migrador-services` | WEB-024, API-058 | M |
 | ⬜ | [WEB-026](tickets/WEB-026-migrar-torneoservice.md) | Migrar torneoService | `migrador-services` | WEB-022, API-059 | S |
 | ⬜ | [WEB-027](tickets/WEB-027-migrar-adminservice-superadminservice-moduloservic.md) | Migrar adminService, superAdminService, moduloService, perfilService, transferEmpresaService | `migrador-services` | WEB-022, API-061, API-062, API-032 | M |
-| ⬜ | [WEB-028](tickets/WEB-028-migrar-notificacionservice-leadsservice-terminosse.md) | Migrar notificacionService, leadsService, terminosService | `migrador-services` | WEB-020, API-060, API-064 | S |
+| ✅ | [WEB-028](tickets/WEB-028-migrar-notificacionservice-leadsservice-terminosse.md) | Migrar notificacionService, leadsService, terminosService | `migrador-services` | WEB-020, API-060, API-064 | S |
 
 ## Fase 3 — Auth, storage y pagos
 

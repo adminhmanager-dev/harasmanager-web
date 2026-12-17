@@ -6,7 +6,7 @@
 | **Agente sugerido** | `migrador-services` |
 | **Depende de** | `WEB-020`, `API-060`, `API-064` |
 | **Estimación** | S (½ día) |
-| **Estado** | ⬜ Pendiente |
+| **Estado** | ✅ Hecho |
 
 ## Qué hay que hacer
 
@@ -14,8 +14,8 @@ Dominios `alertas` y `legales`. `POST /leads` es público (landing).
 
 ## Terminado cuando
 
-- [ ] La landing sigue funcionando sin sesión
-- [ ] Ambos caminos testeados
+- [x] La landing sigue funcionando sin sesión
+- [x] Ambos caminos testeados
 
 ## Notas para quien lo implemente
 

@@ -1,4 +1,9 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import type { Api, ApiBody } from '../types/api'
+
+// WEB-028: con el flag `legales` va por la API (API-064). `POST /leads` es público: la landing
+// funciona sin sesión (el cliente no manda Authorization si no hay token).
 
 export type LeadEstado =
   | 'nuevo'
@@ -49,6 +54,12 @@ export interface LeadCompleto {
 }
 
 export async function insertarLead(data: LeadInput): Promise<void> {
+  if (usaApi('legales')) {
+    // `origen` y `estado` los fija la API.
+    const body: ApiBody<'POST', '/leads'> = data
+    await api.post('/leads', body)
+    return
+  }
   const supabase = getSupabaseClient()
   const { error } = await supabase
     .from('lead')
@@ -57,6 +68,11 @@ export async function insertarLead(data: LeadInput): Promise<void> {
 }
 
 export async function crearLeadManual(data: LeadManualInput): Promise<void> {
+  if (usaApi('legales')) {
+    const body: ApiBody<'POST', '/superadmin/leads'> = data
+    await api.post('/superadmin/leads', body)
+    return
+  }
   const supabase = getSupabaseClient()
   const { error } = await supabase
     .from('lead')
@@ -68,10 +84,29 @@ export async function actualizarLead(
   id: string,
   campos: Partial<Pick<LeadCompleto, 'estado' | 'responsable' | 'telefono' | 'notas'>>
 ): Promise<void> {
+  if (usaApi('legales')) {
+    const body: ApiBody<'PATCH', '/superadmin/leads/{lead_id}'> = campos
+    await api.patch(`/superadmin/leads/${id}`, body)
+    return
+  }
   const supabase = getSupabaseClient()
   const { error } = await supabase
     .from('lead')
     .update({ ...campos, updated_at: new Date().toISOString() })
     .eq('id', id)
   if (error) throw error
+}
+
+/** Todos los leads, los más nuevos primero (panel del superadmin). */
+export async function listarLeads(): Promise<LeadCompleto[]> {
+  if (usaApi('legales')) {
+    return (await api.get<Api<'GET', '/superadmin/leads'>>('/superadmin/leads')) as LeadCompleto[]
+  }
+  const supabase = getSupabaseClient()
+  const { data, error } = await supabase
+    .from('lead')
+    .select('*')
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as LeadCompleto[]
 }
