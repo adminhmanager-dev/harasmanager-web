@@ -4,7 +4,7 @@ SHELL := /bin/bash
 NPM := npm
 COMPOSE := docker compose
 
-.PHONY: help setup dev build preview test test-watch lint typecheck check gen-api up down docker-build tf-init tf-plan tf-apply clean
+.PHONY: help setup dev build preview test test-watch lint typecheck check gen-api gen-api-local up down docker-build tf-init tf-plan tf-apply clean
 
 help: ## Lista los comandos disponibles
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -40,6 +40,10 @@ check: ## lint + typecheck + test + build (lo mismo que CI)
 
 gen-api: ## Regenera src/types/api.generated.ts desde la API local (o OPENAPI_URL=...)
 	$(NPM) run gen:api
+
+gen-api-local: ## Igual que gen-api, pero exporta openapi.json de ../harasmanager-api sin levantar la API
+	$(MAKE) -C ../harasmanager-api openapi
+	OPENAPI_URL=../harasmanager-api/openapi.json $(NPM) run gen:api
 
 up: ## Front + API + DB con docker compose (requiere ../harasmanager-api)
 	$(COMPOSE) up --build

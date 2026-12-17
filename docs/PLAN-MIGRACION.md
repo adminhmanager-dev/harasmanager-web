@@ -3,7 +3,7 @@
 > Generado por `scripts/gen-tickets.ts` (`node scripts/gen-tickets.ts`). Para marcar un ticket
 > como hecho, poner `done: true` en la lista y regenerar.
 
-**Progreso:** 2/22 tickets. Las dependencias `API-*` viven en el repo `harasmanager-api`
+**Progreso:** 3/22 tickets. Las dependencias `API-*` viven en el repo `harasmanager-api`
 (`docs/PLAN-MIGRACION.md` de ese repo tiene el plan completo del backend y los ADRs).
 
 ## Principios
@@ -31,7 +31,7 @@ Repo con Node 24 + npm, cliente API, tipos generados, CI.
 |---|---|---|---|---|---|
 | ✅ | [WEB-001](tickets/WEB-001-repo-con-bun-makefile-docker-y-ci.md) | Repo con bun, Makefile, Docker y CI | `dev-frontend` | — | S |
 | ✅ | [WEB-002](tickets/WEB-002-cliente-api-y-feature-flags-por-dominio.md) | Cliente API y feature flags por dominio | `migrador-services` | WEB-001 | S |
-| ⬜ | [WEB-003](tickets/WEB-003-tipos-generados-desde-openapi-json.md) | Tipos generados desde openapi.json | `migrador-services` | WEB-002, API-012 | S |
+| ✅ | [WEB-003](tickets/WEB-003-tipos-generados-desde-openapi-json.md) | Tipos generados desde openapi.json | `migrador-services` | WEB-002, API-012 | S |
 | ⬜ | [WEB-004](tickets/WEB-004-manejo-global-de-apierror-y-sesion.md) | Manejo global de ApiError y sesión | `dev-frontend` | WEB-002 | S |
 
 ## Fase 1 — Slice vertical

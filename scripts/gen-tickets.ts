@@ -34,7 +34,7 @@ const TICKETS: Ticket[] = [
   { id: 'WEB-002', fase: 0, titulo: 'Cliente API y feature flags por dominio', agente: 'migrador-services', dep: ['WEB-001'], est: 'S', done: true,
     desc: '`src/lib/api.ts`: `api.get/post/put/patch/delete` con el token de Supabase, `ApiError {status, code, detail}`, `usaApi(dominio)` leyendo `VITE_API_URL` + `VITE_API_DOMINIOS` (ADR-008 del repo api). Tipos de env en `vite-env.d.ts`. `.env.example` actualizado.',
     ok: ['Tests de `usaApi` (sin URL, dominio ausente, presente, `*`)', 'Sin `VITE_API_URL` la app se comporta exactamente como hoy'] },
-  { id: 'WEB-003', fase: 0, titulo: 'Tipos generados desde openapi.json', agente: 'migrador-services', dep: ['WEB-002', 'API-012'], est: 'S',
+  { id: 'WEB-003', fase: 0, titulo: 'Tipos generados desde openapi.json', agente: 'migrador-services', dep: ['WEB-002', 'API-012'], est: 'S', done: true,
     desc: '`npm install -D openapi-typescript`; `make gen-api` genera `src/types/api.generated.ts` desde la API local (o `OPENAPI_URL`). Helper `type Api<\'GET\', \'/me\'>` para extraer tipos de respuesta. El archivo se commitea y CI verifica que esté al día contra el `openapi.json` del repo api (job que lo descarga del último artefacto de CI de la API).',
     ok: ['`src/types/api.generated.ts` commiteado y protegido de edición manual (deny en `.claude/settings.json`)', 'Job de CI que falla si está desactualizado'] },
   { id: 'WEB-004', fase: 0, titulo: 'Manejo global de ApiError y sesión', agente: 'dev-frontend', dep: ['WEB-002'], est: 'S',
