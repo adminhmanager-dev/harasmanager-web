@@ -1,4 +1,10 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import type { Api, ApiBody } from '../types/api'
+
+// WEB-021: con el flag `vet` va por la API (API-063). Los topes del alta y de la reactivación
+// llegan como ApiError con `code` vet_limite_gratuito / vet_limite_membresia (ver utils/error.ts).
+const porApi = () => usaApi('vet')
 
 /** Estado del límite del vet logueado (RPC `vet_estado_limite`). */
 export interface EstadoLimiteVet {
@@ -47,6 +53,7 @@ export const vetLimiteService = {
    * desincronizarse silenciosamente si el plan cambia.
    */
   async limiteGratis(): Promise<number> {
+    if (porApi()) return (await vetLimiteService.estado()).limite_gratuito
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('vet_limite_gratuito')
     if (error) throw error
@@ -59,6 +66,7 @@ export const vetLimiteService = {
    * el conteo es 0 y `debe_regularizar` siempre false.
    */
   async estado(): Promise<EstadoLimiteVet> {
+    if (porApi()) return api.get<Api<'GET', '/vet/estado-limite'>>('/vet/estado-limite')
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('vet_estado_limite')
     if (error) throw error
@@ -69,6 +77,7 @@ export const vetLimiteService = {
   },
 
   async listarPropios(): Promise<CaballoPropioVet[]> {
+    if (porApi()) return api.get<Api<'GET', '/vet/caballos/propios'>>('/vet/caballos/propios')
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('get_caballos_propios_vet')
     if (error) throw error
@@ -81,6 +90,10 @@ export const vetLimiteService = {
    * Devuelve cuántos se dieron de baja.
    */
   async darDeBajaLote(ids: string[]): Promise<number> {
+    if (porApi()) {
+      const body: ApiBody<'POST', '/vet/caballos/baja-lote'> = { caballo_ids: ids }
+      return api.post<Api<'POST', '/vet/caballos/baja-lote'>>('/vet/caballos/baja-lote', body)
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('dar_de_baja_caballos_veterinario', {
       p_caballo_ids: ids,
@@ -90,6 +103,7 @@ export const vetLimiteService = {
   },
 
   async listarInactivos(): Promise<CaballoInactivoVet[]> {
+    if (porApi()) return api.get<Api<'GET', '/vet/caballos/inactivos'>>('/vet/caballos/inactivos')
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('get_caballos_propios_vet_inactivos')
     if (error) throw error
@@ -103,6 +117,10 @@ export const vetLimiteService = {
    * forma trivial de evadir el límite.
    */
   async reactivarLote(ids: string[]): Promise<number> {
+    if (porApi()) {
+      const body: ApiBody<'POST', '/vet/caballos/reactivar'> = { caballo_ids: ids }
+      return api.post<Api<'POST', '/vet/caballos/reactivar'>>('/vet/caballos/reactivar', body)
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('reactivar_caballos_veterinario', {
       p_caballo_ids: ids,
