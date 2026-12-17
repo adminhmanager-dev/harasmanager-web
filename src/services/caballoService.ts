@@ -1,4 +1,6 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import type { Api } from '../types/api'
 import type { BulkCaballoPayload } from '../utils/importarCaballos'
 import type { Tag } from './tagService'
 
@@ -172,12 +174,25 @@ const CABALLO_SELECT = `
   caballo_tag(cat_tag(id, nombre, color, activo))
 ` as const
 
+// WEB-021 (parte 1: listados). Con el flag `caballos` las lecturas van por la API (API-052).
+// Las filas de la API son planas (`raza_nombre`, `pelaje_nombre`, `campo_nombre`, `tags`) igual
+// que las de las RPCs, así que pasan por el mismo `mapVetRow`.
+const porApi = () => usaApi('caballos')
+
+function dashboardApi(sociedadId: string) {
+  return api.get<Api<'GET', '/sociedades/{sociedad_id}/dashboard'>>(`/sociedades/${sociedadId}/dashboard`)
+}
+
 export const caballoService = {
   /** Todos los caballos del vet, a través de todas las empresas en que tiene acceso.
    *  La RPC es SECURITY DEFINER (bypasea RLS) y devuelve todo en un solo round-trip:
    *  prenada, fecha_prenez, estado_reproductivo, sexo, observaciones y tags inline.
    */
   async listarDelVeterinario(): Promise<Caballo[]> {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/vet/caballos'>>('/vet/caballos')
+      return (filas as unknown as CaballoVetRow[]).map(mapVetRow) as unknown as Caballo[]
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('get_caballos_veterinario')
     if (error) throw error
@@ -186,6 +201,8 @@ export const caballoService = {
 
   /** Hijos de un caballo (donde es padre_id o madre_id). Incluye dados de baja. */
   async listarDescendencia(caballoId: string): Promise<Caballo[]> {
+    // Sigue por Supabase con el flag prendido: `DescendienteOut` trae `padre_id`/`madre_id` pero
+    // no sus nombres, y la pantalla Descendencia los muestra (`h.padre.nombre`). Falta en la API.
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('caballo')
@@ -206,6 +223,11 @@ export const caballoService = {
    * dados de baja: el pedigree es histórico y un progenitor puede estar muerto.
    */
   async listarParaPedigree(sociedadId: string): Promise<CaballoPedigree[]> {
+    if (porApi()) {
+      return api.get<Api<'GET', '/sociedades/{sociedad_id}/caballos/pedigree'>>(
+        `/sociedades/${sociedadId}/caballos/pedigree`,
+      ) as Promise<CaballoPedigree[]>
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('caballo')
@@ -218,6 +240,11 @@ export const caballoService = {
 
   /** Ídem para el vet: `get_caballos_veterinario` filtra los inactivos. */
   async listarParaPedigreeVet(): Promise<CaballoPedigree[]> {
+    if (porApi()) {
+      return api.get<Api<'GET', '/vet/caballos/pedigree'>>('/vet/caballos/pedigree') as Promise<
+        CaballoPedigree[]
+      >
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('get_caballos_pedigree_vet')
     if (error) throw error
@@ -251,6 +278,10 @@ export const caballoService = {
     total: number; sinCampo: number; sinChip: number
     porCategoria: Record<string, number>
   }> {
+    if (porApi()) {
+      const { total, sinCampo, sinChip, porCategoria } = await dashboardApi(sociedadId)
+      return { total, sinCampo, sinChip, porCategoria }
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('get_dashboard_stats', { p_sociedad_id: sociedadId })
     if (error) throw error
@@ -259,6 +290,7 @@ export const caballoService = {
 
   /** Conteo liviano para el KPI del panel: PostgREST no devuelve las filas. */
   async contarYeguasPrenadas(sociedadId: string): Promise<number> {
+    if (porApi()) return (await dashboardApi(sociedadId)).yeguasPrenadas
     const supabase = getSupabaseClient()
     const { count, error } = await supabase
       .from('caballo')
@@ -277,6 +309,12 @@ export const caballoService = {
    * Incluye tags inline.
    */
   async listar(sociedadId: string): Promise<Caballo[]> {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/sociedades/{sociedad_id}/caballos'>>(
+        `/sociedades/${sociedadId}/caballos`,
+      )
+      return (filas as unknown as CaballoVetRow[]).map(mapVetRow) as unknown as Caballo[]
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('get_caballos_sociedad', { p_sociedad_id: sociedadId })
     if (error) throw error
@@ -294,6 +332,14 @@ export const caballoService = {
 
   /** Caballos dados de baja (inactivos) de la sociedad. */
   async listarDadosDeBaja(sociedadId: string): Promise<Caballo[]> {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/sociedades/{sociedad_id}/caballos'>>(
+        `/sociedades/${sociedadId}/caballos?incluir_inactivos=true`,
+      )
+      return (filas as unknown as CaballoVetRow[])
+        .filter((c) => c.activo === false)
+        .map(mapVetRow) as unknown as Caballo[]
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('caballo')
@@ -307,6 +353,18 @@ export const caballoService = {
   },
 
   async obtener(id: string) {
+    if (porApi()) {
+      const c = await api.get<Api<'GET', '/caballos/{caballo_id}'>>(`/caballos/${id}`)
+      // Mismo shape que el select de Supabase: catálogos y campo anidados.
+      const { raza_nombre, pelaje_nombre, campo_nombre, vet_owner_id: _owner, ...resto } = c
+      return {
+        ...resto,
+        cat_raza: c.raza_id != null && raza_nombre ? { id: c.raza_id, nombre: raza_nombre } : null,
+        cat_pelaje:
+          c.pelaje_id != null && pelaje_nombre ? { id: c.pelaje_id, nombre: pelaje_nombre } : null,
+        campo: campo_nombre ? { nombre: campo_nombre } : null,
+      }
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('caballo')

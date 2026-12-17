@@ -48,7 +48,7 @@ const TICKETS: Ticket[] = [
   { id: 'WEB-020', fase: 2, titulo: 'Migrar catalogoService', agente: 'migrador-services', dep: ['WEB-010', 'API-050'], est: 'S', parcial: true,
     desc: '13 funciones de solo lectura. Dominio `catalogos`. Cachear en memoria en el service (hoy se repiten las queries).',
     ok: ['Ambos caminos testeados', 'Flag prendido en producción tras una semana en preview'] },
-  { id: 'WEB-021', fase: 2, titulo: 'Migrar caballoService (y vetLimiteService)', agente: 'migrador-services', dep: ['WEB-020', 'API-052', 'API-063'], est: 'L',
+  { id: 'WEB-021', fase: 2, titulo: 'Migrar caballoService (y vetLimiteService)', agente: 'migrador-services', dep: ['WEB-020', 'API-052', 'API-063'], est: 'L', parcial: true,
     desc: `\`caballoService.ts\` (617 líneas, 8 RPCs) + \`vetLimiteService.ts\` (6 RPCs). Dominios \`caballos\` y \`vet\`. Incluye listados por rol, alta/edición, baja, operaciones de vet, límite freemium. Partir en sub-PRs: listados → escritura sociedad → operaciones vet.
 
 Consumidor nuevo desde el PR #137 del legado: **Yeguas preñadas** (\`/prenadas\`) usa
