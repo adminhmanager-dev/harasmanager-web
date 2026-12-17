@@ -1,6 +1,7 @@
 import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
-import type { Api } from '../types/api'
+import { useAuthStore } from '../store/authStore'
+import type { Api, ApiBody } from '../types/api'
 import type { BulkCaballoPayload } from '../utils/importarCaballos'
 import type { Tag } from './tagService'
 
@@ -178,6 +179,64 @@ const CABALLO_SELECT = `
 // Las filas de la API son planas (`raza_nombre`, `pelaje_nombre`, `campo_nombre`, `tags`) igual
 // que las de las RPCs, así que pasan por el mismo `mapVetRow`.
 const porApi = () => usaApi('caballos')
+
+type CaballoInApi = ApiBody<'POST', '/vet/caballos'>
+type CambiosMasivosApi = ApiBody<'POST', '/vet/caballos/edicion-masiva'>['cambios']
+type CambiosMasivos = {
+  campo_id?: string | null
+  categoria?: string
+  rol_reproductivo?: string | null
+  prenada?: boolean | null
+}
+/** Tope de `EdicionMasivaIn.ids`. */
+const LOTE_MASIVO = 500
+/** Altas en paralelo durante la importación masiva por la API. */
+const IMPORTACION_EN_PARALELO = 5
+
+/**
+ * Cuerpo de `CaballoIn`, campo por campo: la API rechaza claves de más (`extra="forbid"`) y el
+ * formulario puede traer otras. Lo que no viene va como null, igual que en el camino Supabase.
+ */
+function cuerpoCaballo(p: NuevoCaballoPayload | BulkCaballoPayload): CaballoInApi {
+  const n = p as NuevoCaballoPayload
+  return {
+    nombre:           p.nombre,
+    fecha_nacimiento: p.fecha_nacimiento ?? null,
+    categoria:        p.categoria,
+    sexo:             resolverSexo(p.categoria, n.sexo),
+    observaciones:    n.observaciones ?? null,
+    domador:          p.domador ?? null,
+    rol_reproductivo: p.rol_reproductivo ?? null,
+    raza_id:          p.raza_id ?? null,
+    pelaje_id:        p.pelaje_id ?? null,
+    numero_chip:      p.numero_chip ?? null,
+    numero_registro:  p.numero_registro ?? null,
+    campo_id:         p.campo_id ?? null,
+    padre_id:         n.padre_id ?? null,
+    padre_nombre:     p.padre_nombre ?? null,
+    madre_id:         n.madre_id ?? null,
+    madre_nombre:     p.madre_nombre ?? null,
+  }
+}
+
+/** Solo las claves que vinieron: la API cambia exactamente esas (`model_fields_set`). */
+function cambiosMasivosApi(cambios: CambiosMasivos): CambiosMasivosApi {
+  const out: CambiosMasivosApi = {}
+  if ('campo_id' in cambios) out.campo_id = cambios.campo_id ?? null
+  if (cambios.categoria) out.categoria = cambios.categoria as CambiosMasivosApi['categoria']
+  if ('rol_reproductivo' in cambios) {
+    out.rol_reproductivo = (cambios.rol_reproductivo ?? null) as CambiosMasivosApi['rol_reproductivo']
+  }
+  if ('prenada' in cambios) out.prenada = cambios.prenada ?? false
+  return out
+}
+
+async function edicionMasivaApi(ruta: string, ids: string[], cambios: CambiosMasivos): Promise<void> {
+  const body = cambiosMasivosApi(cambios)
+  for (let i = 0; i < ids.length; i += LOTE_MASIVO) {
+    await api.post(ruta, { ids: ids.slice(i, i + LOTE_MASIVO), cambios: body })
+  }
+}
 
 function dashboardApi(sociedadId: string) {
   return api.get<Api<'GET', '/sociedades/{sociedad_id}/dashboard'>>(`/sociedades/${sociedadId}/dashboard`)
@@ -384,6 +443,12 @@ export const caballoService = {
   },
 
   async crearParaVet(payload: NuevoCaballoPayload, _vetId: string) {
+    // La API hace el alta y lo que acá completa `actualizarComoVet` en una sola escritura, con
+    // el cupo freemium (422 vet_limite_gratuito / vet_limite_membresia).
+    if (porApi()) {
+      const c = await api.post<Api<'POST', '/vet/caballos'>>('/vet/caballos', cuerpoCaballo(payload))
+      return { id: c.id }
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('crear_caballo_veterinario', {
       p_nombre:           payload.nombre,
@@ -431,6 +496,12 @@ export const caballoService = {
   },
 
   async crear(payload: NuevoCaballoPayload, sociedadId: string) {
+    if (porApi()) {
+      return api.post<Api<'POST', '/sociedades/{sociedad_id}/caballos'>>(
+        `/sociedades/${sociedadId}/caballos`,
+        cuerpoCaballo(payload),
+      )
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('caballo')
@@ -460,6 +531,16 @@ export const caballoService = {
   },
 
   async actualizar(id: string, payload: ActualizarCaballoPayload): Promise<void> {
+    if (porApi()) {
+      // La regla de preñez (no-Yegua → false; `prenada` solo si vino) la aplica la API.
+      const body: ApiBody<'PUT', '/caballos/{caballo_id}'> = cuerpoCaballo(payload)
+      if ('prenada' in payload) {
+        body.prenada = payload.prenada ?? false
+        body.fecha_prenez = payload.prenada ? (payload.fecha_prenez ?? null) : null
+      }
+      await api.put(`/caballos/${id}`, body)
+      return
+    }
     const supabase = getSupabaseClient()
     const update: Record<string, unknown> = {
       nombre:           payload.nombre,
@@ -492,8 +573,15 @@ export const caballoService = {
 
   async editarMasivo(
     ids: string[],
-    cambios: { campo_id?: string | null; categoria?: string; rol_reproductivo?: string | null; prenada?: boolean | null }
+    cambios: CambiosMasivos
   ): Promise<void> {
+    if (porApi()) {
+      // La firma no trae la sociedad: es la activa (la misma con la que se listó).
+      const sociedad = useAuthStore.getState().sociedadActiva
+      if (!sociedad) throw new Error('No hay una sociedad activa.')
+      await edicionMasivaApi(`/sociedades/${sociedad.id}/caballos/edicion-masiva`, ids, cambios)
+      return
+    }
     const supabase = getSupabaseClient()
     const update: Record<string, unknown> = {}
     if ('campo_id' in cambios)         update.campo_id         = cambios.campo_id ?? null
@@ -519,8 +607,13 @@ export const caballoService = {
   /** Edición masiva para vets — usa RPC SECURITY DEFINER que valida acceso_vet por caballo. */
   async editarMasivoComoVet(
     ids: string[],
-    cambios: { campo_id?: string | null; categoria?: string; rol_reproductivo?: string | null; prenada?: boolean | null }
+    cambios: CambiosMasivos
   ): Promise<void> {
+    // Por la API no hace falta el UUID centinela: `campo_id: null` explícito quita el campo.
+    if (porApi()) {
+      await edicionMasivaApi('/vet/caballos/edicion-masiva', ids, cambios)
+      return
+    }
     const supabase = getSupabaseClient()
 
     // UUID centinela: la RPC interpreta NULL en p_campo_id como "no tocar".
@@ -542,6 +635,12 @@ export const caballoService = {
   },
 
   async actualizarComoVet(id: string, payload: ActualizarCaballoPayload): Promise<void> {
+    // Mismo endpoint que `actualizar`: la API elige el camino del vet por el token. Sin
+    // `prenada`, como la RPC, que no la toca.
+    if (porApi()) {
+      await api.put(`/caballos/${id}`, cuerpoCaballo(payload))
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase.rpc('actualizar_caballo_veterinario', {
       p_caballo_id:       id,
@@ -566,6 +665,10 @@ export const caballoService = {
   },
 
   async darDeBaja(id: string): Promise<void> {
+    if (porApi()) {
+      await api.post(`/caballos/${id}/baja`)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('caballo')
@@ -576,6 +679,15 @@ export const caballoService = {
 
   /** Toggle preñada — admins usan update directo; vets usan RPC SECURITY DEFINER */
   async togglePrenada(id: string, prenada: boolean, fechaPrenez: string | null, esVet: boolean): Promise<void> {
+    // Por la API un solo endpoint para los dos (decide por el token); solo yeguas (422).
+    if (porApi()) {
+      const body: ApiBody<'PUT', '/caballos/{caballo_id}/prenez'> = {
+        prenada,
+        fecha_prenez: prenada ? (fechaPrenez ?? null) : null,
+      }
+      await api.put(`/caballos/${id}/prenez`, body)
+      return
+    }
     const supabase = getSupabaseClient()
     if (esVet) {
       const { error } = await supabase.rpc('toggle_prenada_veterinario', {
@@ -623,6 +735,39 @@ export const caballoService = {
         return true
       })
       return { nuevos, omitidos }
+    }
+
+    if (porApi()) {
+      // No hay endpoint de importación: los existentes salen del listado (solo activos) y cada
+      // fila nueva pasa por el alta, que aplica las mismas validaciones que el formulario.
+      const existentesApi = await api.get<Api<'GET', '/sociedades/{sociedad_id}/caballos'>>(
+        `/sociedades/${sociedadId}/caballos`,
+      )
+      const rpExist = new Set<string>()
+      const nomExist = new Set<string>()
+      for (const e of existentesApi) {
+        const rp = e.numero_registro?.trim().toLowerCase()
+        if (rp) rpExist.add(rp)
+        else nomExist.add(e.nombre.trim().toLowerCase())
+      }
+      const { nuevos, omitidos } = filtrarNuevos(rpExist, nomExist)
+
+      const errores: { index: number; message: string }[] = []
+      let insertados = 0
+      for (let i = 0; i < nuevos.length; i += IMPORTACION_EN_PARALELO) {
+        const tanda = nuevos.slice(i, i + IMPORTACION_EN_PARALELO)
+        const resultados = await Promise.allSettled(
+          tanda.map((p) => api.post(`/sociedades/${sociedadId}/caballos`, cuerpoCaballo(p))),
+        )
+        resultados.forEach((r, j) => {
+          if (r.status === 'fulfilled') insertados++
+          else {
+            const e = r.reason
+            errores.push({ index: i + j + 1, message: e instanceof Error ? e.message : String(e) })
+          }
+        })
+      }
+      return { insertados, errores, omitidos }
     }
 
     const supabase = getSupabaseClient()
