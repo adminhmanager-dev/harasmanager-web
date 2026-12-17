@@ -1,4 +1,6 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import type { Api, ApiBody } from '../types/api'
 import type {
   RegistroClinicoCria,
   NuevoRegistroCriaPayload,
@@ -50,6 +52,31 @@ const SELECT_EMBRION_SEGUIMIENTO = `
 // =============================================================================
 // Service
 // =============================================================================
+
+/** Camino Supabase de `registrarTransferenciaEmbrionaria` (intacto hasta WEB-050). */
+async function registrarTransferenciaRpc(
+  payload: RegistrarTransferenciaPayload
+): Promise<{ transferencia_id: string }> {
+  const supabase = getSupabaseClient()
+  const { data, error } = await supabase.rpc('registrar_transferencia_embrionaria', {
+    p_sociedad_id:          payload.sociedad_id,
+    p_fecha:                payload.fecha,
+    p_caballo_receptora_id: payload.caballo_receptora_id,
+    p_caballo_donante_id:   payload.caballo_donante_id,
+    p_embrion_id:           payload.embrion_id,
+    p_padrillo_id:          payload.padrillo_id,
+    p_flushing_id:          payload.flushing_id,
+    p_ovario_izq:           payload.ovario_izq,
+    p_ovario_der:           payload.ovario_der,
+    p_cl_calidad:           payload.cl_calidad,
+    p_tono_uterino:         payload.tono_uterino,
+    p_tono_cervical:        payload.tono_cervical,
+    p_clasificacion:        payload.clasificacion,
+    p_notas:                payload.notas,
+  })
+  if (error) throw error
+  return data as { transferencia_id: string }
+}
 
 export const crianzaService = {
 
@@ -427,25 +454,18 @@ export const crianzaService = {
     payload: RegistrarTransferenciaPayload
   ): Promise<TransferenciaEmbrionaria> {
     const supabase = getSupabaseClient()
-    const { data, error } = await supabase.rpc('registrar_transferencia_embrionaria', {
-      p_sociedad_id:          payload.sociedad_id,
-      p_fecha:                payload.fecha,
-      p_caballo_receptora_id: payload.caballo_receptora_id,
-      p_caballo_donante_id:   payload.caballo_donante_id,
-      p_embrion_id:           payload.embrion_id,
-      p_padrillo_id:          payload.padrillo_id,
-      p_flushing_id:          payload.flushing_id,
-      p_ovario_izq:           payload.ovario_izq,
-      p_ovario_der:           payload.ovario_der,
-      p_cl_calidad:           payload.cl_calidad,
-      p_tono_uterino:         payload.tono_uterino,
-      p_tono_cervical:        payload.tono_cervical,
-      p_clasificacion:        payload.clasificacion,
-      p_notas:                payload.notas,
-    })
-    if (error) throw error
 
-    const ids = data as { transferencia_id: string }
+    // WEB-010: con el flag `cria_transferencia` la escritura va por la API (API-040). La
+    // re-lectura con joins sigue por Supabase hasta WEB-023: `TransferenciaOut` trae el
+    // veterinario como un solo texto y la UI muestra el apellido.
+    let ids: { transferencia_id: string }
+    if (usaApi('cria_transferencia')) {
+      const body: ApiBody<'POST', '/cria/transferencias'> = payload
+      ids = await api.post<Api<'POST', '/cria/transferencias'>>('/cria/transferencias', body)
+    } else {
+      ids = await registrarTransferenciaRpc(payload)
+    }
+
     const { data: transferencia, error: errorFetch } = await supabase
       .from('cria_transferencia')
       .select(`
