@@ -40,7 +40,7 @@ La transferencia embrionaria va por la API con flag, sin tocar componentes.
 
 | | Ticket | Título | Agente | Depende de | Est. |
 |---|---|---|---|---|---|
-| ⬜ | [WEB-010](tickets/WEB-010-slice-registrar-transferencia-embrionaria-por-la-a.md) | Slice: registrar transferencia embrionaria por la API | `migrador-services` | WEB-003, WEB-004, API-040 | S |
+| 🟡 | [WEB-010](tickets/WEB-010-slice-registrar-transferencia-embrionaria-por-la-a.md) | Slice: registrar transferencia embrionaria por la API | `migrador-services` | WEB-003, WEB-004, API-040 | S |
 
 ## Fase 2 — Migración por dominio
 

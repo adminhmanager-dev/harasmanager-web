@@ -41,7 +41,7 @@ const TICKETS: Ticket[] = [
     desc: 'Interceptar `ApiError`: 401 ⇒ cerrar sesión y redirigir a login; 403/404 ⇒ toast con `detail`; 422 `business_rule` ⇒ mostrar `detail` en el formulario. Un helper `mostrarErrorApi(e)` en `utils/error.ts` que también entiende los errores de Supabase que ya existen.',
     ok: ['Mismo UX de error para ambos caminos', 'Test del helper con `ApiError` y con errores de Supabase'] },
 
-  { id: 'WEB-010', fase: 1, titulo: 'Slice: registrar transferencia embrionaria por la API', agente: 'migrador-services', dep: ['WEB-003', 'WEB-004', 'API-040'], est: 'S',
+  { id: 'WEB-010', fase: 1, titulo: 'Slice: registrar transferencia embrionaria por la API', agente: 'migrador-services', dep: ['WEB-003', 'WEB-004', 'API-040'], est: 'S', parcial: true,
     desc: 'En `crianzaService.ts`, solo `registrarTransferencia`: `usaApi(\'cria_transferencia\')` ⇒ `api.post(\'/cria/transferencias\')`; si no, la RPC actual. Adaptar la respuesta al tipo que ya consume `crianzaStore`. Es el primer dominio real; valida el patrón entero.',
     ok: ['Con flag apagado nada cambia (test)', 'Con flag prendido contra la API de staging, la transferencia queda igual que por RPC (comparar filas, ticket API-041)', 'Preview de Vercel con `VITE_API_DOMINIOS=cria_transferencia`'] },
 
