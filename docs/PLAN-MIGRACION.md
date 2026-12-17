@@ -48,7 +48,7 @@ Un service por ticket, de menor a mayor riesgo, en el mismo orden que el repo ap
 
 | | Ticket | Título | Agente | Depende de | Est. |
 |---|---|---|---|---|---|
-| ⬜ | [WEB-020](tickets/WEB-020-migrar-catalogoservice.md) | Migrar catalogoService | `migrador-services` | WEB-010, API-050 | S |
+| 🟡 | [WEB-020](tickets/WEB-020-migrar-catalogoservice.md) | Migrar catalogoService | `migrador-services` | WEB-010, API-050 | S |
 | ⬜ | [WEB-021](tickets/WEB-021-migrar-caballoservice-y-vetlimiteservice.md) | Migrar caballoService (y vetLimiteService) | `migrador-services` | WEB-020, API-052, API-063 | L |
 | ⬜ | [WEB-022](tickets/WEB-022-migrar-camposervice-tagservice-marcaservice-empres.md) | Migrar campoService, tagService, marcaService, empresaService | `migrador-services` | WEB-021, API-053, API-054, API-051 | S |
 | ⬜ | [WEB-023](tickets/WEB-023-migrar-crianzaservice-completo-y-vaciar-crianzasto.md) | Migrar crianzaService completo y vaciar crianzaStore de reglas | `migrador-services` | WEB-021, API-057 | XL |

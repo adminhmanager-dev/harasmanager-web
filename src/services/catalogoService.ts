@@ -1,4 +1,6 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import type { Api, RutaApi } from '../types/api'
 
 /**
  * Caché en memoria por tabla de catálogo. Se guarda la Promise la primera vez
@@ -17,52 +19,38 @@ function cached<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
   return p
 }
 
-export const catalogoService = {
-  async tiposConsulta() {
-    return cached('cat_tipo_consulta', async () => {
-      const supabase = getSupabaseClient()
-      const { data, error } = await supabase
-        .from('cat_tipo_consulta')
-        .select('id, nombre')
-        .order('nombre')
-      if (error) throw error
-      return data
-    })
-  },
+/** `{ id, nombre }`, ordenado por nombre: lo mismo por los dos caminos. */
+export type ItemCatalogo = Api<'GET', '/catalogos/razas'>[number]
 
-  async partesCuerpo() {
-    return cached('cat_parte_cuerpo', async () => {
-      const supabase = getSupabaseClient()
-      const { data, error } = await supabase
-        .from('cat_parte_cuerpo')
-        .select('id, nombre')
-        .order('nombre')
-      if (error) throw error
-      return data
-    })
-  },
+type RutaCatalogo = Extract<
+  RutaApi,
+  '/catalogos/tipos-consulta' | '/catalogos/partes-cuerpo' | '/catalogos/razas' | '/catalogos/pelajes'
+>
 
-  async razas() {
-    return cached('cat_raza', async () => {
-      const supabase = getSupabaseClient()
-      const { data, error } = await supabase
-        .from('cat_raza')
-        .select('id, nombre')
-        .order('nombre')
-      if (error) throw error
-      return data
-    })
-  },
-
-  async pelajes() {
-    return cached('cat_pelaje', async () => {
-      const supabase = getSupabaseClient()
-      const { data, error } = await supabase
-        .from('cat_pelaje')
-        .select('id, nombre')
-        .order('nombre')
-      if (error) throw error
-      return data
-    })
-  },
+/**
+ * WEB-020: con el flag `catalogos` va por la API (API-050); si no, la tabla de Supabase.
+ * La clave de caché no incluye el camino: el flag no cambia dentro de una sesión.
+ */
+function catalogo(tabla: string, ruta: RutaCatalogo): Promise<ItemCatalogo[]> {
+  return cached(tabla, async () => {
+    if (usaApi('catalogos')) {
+      return api.get<Api<'GET', RutaCatalogo>>(ruta)
+    }
+    const { data, error } = await getSupabaseClient()
+      .from(tabla)
+      .select('id, nombre')
+      .order('nombre')
+    if (error) throw error
+    return (data ?? []) as ItemCatalogo[]
+  })
 }
+
+export const catalogoService = {
+  tiposConsulta: () => catalogo('cat_tipo_consulta', '/catalogos/tipos-consulta'),
+  partesCuerpo: () => catalogo('cat_parte_cuerpo', '/catalogos/partes-cuerpo'),
+  razas: () => catalogo('cat_raza', '/catalogos/razas'),
+  pelajes: () => catalogo('cat_pelaje', '/catalogos/pelajes'),
+}
+
+/** Solo para tests. */
+export const _internals = { limpiarCache: () => cache.clear() }
