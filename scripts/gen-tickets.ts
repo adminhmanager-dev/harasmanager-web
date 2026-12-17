@@ -37,7 +37,7 @@ const TICKETS: Ticket[] = [
   { id: 'WEB-003', fase: 0, titulo: 'Tipos generados desde openapi.json', agente: 'migrador-services', dep: ['WEB-002', 'API-012'], est: 'S', done: true,
     desc: '`npm install -D openapi-typescript`; `make gen-api` genera `src/types/api.generated.ts` desde la API local (o `OPENAPI_URL`). Helper `type Api<\'GET\', \'/me\'>` para extraer tipos de respuesta. El archivo se commitea y CI verifica que esté al día contra el `openapi.json` del repo api (job que lo descarga del último artefacto de CI de la API).',
     ok: ['`src/types/api.generated.ts` commiteado y protegido de edición manual (deny en `.claude/settings.json`)', 'Job de CI que falla si está desactualizado'] },
-  { id: 'WEB-004', fase: 0, titulo: 'Manejo global de ApiError y sesión', agente: 'dev-frontend', dep: ['WEB-002'], est: 'S',
+  { id: 'WEB-004', fase: 0, titulo: 'Manejo global de ApiError y sesión', agente: 'dev-frontend', dep: ['WEB-002'], est: 'S', done: true,
     desc: 'Interceptar `ApiError`: 401 ⇒ cerrar sesión y redirigir a login; 403/404 ⇒ toast con `detail`; 422 `business_rule` ⇒ mostrar `detail` en el formulario. Un helper `mostrarErrorApi(e)` en `utils/error.ts` que también entiende los errores de Supabase que ya existen.',
     ok: ['Mismo UX de error para ambos caminos', 'Test del helper con `ApiError` y con errores de Supabase'] },
 
