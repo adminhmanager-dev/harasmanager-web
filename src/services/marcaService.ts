@@ -1,5 +1,7 @@
 import { getSupabaseClient } from '../lib/supabase'
 
+// WEB-022: sin camino API. API-051 no hizo `GET /sociedades/{id}/marca` porque la tabla `marca`
+// no existe en producción (drift, ver MODELO-DATOS.md del repo api). Queda por Supabase.
 export interface Marca {
   id: string
   nombre: string

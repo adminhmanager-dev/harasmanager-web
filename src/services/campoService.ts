@@ -1,4 +1,12 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import type { Api, ApiBody } from '../types/api'
+
+// WEB-022: con el flag `campos` va por la API (API-053). La API ya devuelve `caballos_count`
+// (activos), así que el conteo deja de ser una query por campo.
+const porApi = () => usaApi('campos')
+type CampoApi = Api<'GET', '/vet/campos'>[number]
+const sinConteo = ({ caballos_count: _c, ...campo }: CampoApi): Campo => campo
 
 export interface CampoConConteo extends Campo {
   caballos_count: number
@@ -33,6 +41,12 @@ async function conConteo(campos: Campo[]): Promise<CampoConConteo[]> {
 
 export const campoService = {
   async listar(sociedadId: string): Promise<Campo[]> {
+    if (porApi()) {
+      const campos = await api.get<Api<'GET', '/sociedades/{sociedad_id}/campos'>>(
+        `/sociedades/${sociedadId}/campos`,
+      )
+      return campos.map(sinConteo)
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('campo')
@@ -45,6 +59,8 @@ export const campoService = {
 
   /** Campos propios del veterinario, para agrupar sus caballos sin sociedad. */
   async listarDelVeterinario(vetId: string): Promise<Campo[]> {
+    // Con el flag, la API toma al vet del token (`vetId` es el mismo).
+    if (porApi()) return (await api.get<Api<'GET', '/vet/campos'>>('/vet/campos')).map(sinConteo)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('campo')
@@ -56,6 +72,15 @@ export const campoService = {
   },
 
   async crear(nombre: string, descripcion: string | undefined, sociedadId: string): Promise<Campo> {
+    if (porApi()) {
+      const body: ApiBody<'POST', '/sociedades/{sociedad_id}/campos'> = {
+        nombre: nombre.trim(),
+        descripcion: descripcion?.trim() || null,
+      }
+      return sinConteo(
+        await api.post<Api<'POST', '/sociedades/{sociedad_id}/campos'>>(`/sociedades/${sociedadId}/campos`, body),
+      )
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('campo')
@@ -67,6 +92,10 @@ export const campoService = {
   },
 
   async crearParaVet(nombre: string, descripcion: string | undefined, vetId: string): Promise<Campo> {
+    if (porApi()) {
+      const body: ApiBody<'POST', '/vet/campos'> = { nombre: nombre.trim(), descripcion: descripcion?.trim() || null }
+      return sinConteo(await api.post<Api<'POST', '/vet/campos'>>('/vet/campos', body))
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('campo')
@@ -78,14 +107,23 @@ export const campoService = {
   },
 
   async listarConConteo(sociedadId: string): Promise<CampoConConteo[]> {
+    if (porApi()) {
+      return api.get<Api<'GET', '/sociedades/{sociedad_id}/campos'>>(`/sociedades/${sociedadId}/campos`)
+    }
     return conConteo(await campoService.listar(sociedadId))
   },
 
   async listarConConteoDelVeterinario(vetId: string): Promise<CampoConConteo[]> {
+    if (porApi()) return api.get<Api<'GET', '/vet/campos'>>('/vet/campos')
     return conConteo(await campoService.listarDelVeterinario(vetId))
   },
 
   async actualizar(id: string, nombre: string, descripcion: string | undefined): Promise<void> {
+    if (porApi()) {
+      const body: ApiBody<'PATCH', '/campos/{campo_id}'> = { nombre: nombre.trim(), descripcion: descripcion?.trim() || null }
+      await api.patch(`/campos/${id}`, body)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('campo')
@@ -95,6 +133,11 @@ export const campoService = {
   },
 
   async eliminar(id: string): Promise<void> {
+    // Igual que el camino viejo: saca los caballos del campo y después lo borra.
+    if (porApi()) {
+      await api.delete(`/campos/${id}?desasignar=true`)
+      return
+    }
     const supabase = getSupabaseClient()
     // Desasignar caballos primero
     await supabase.from('caballo').update({ campo_id: null }).eq('campo_id', id)
@@ -103,6 +146,11 @@ export const campoService = {
   },
 
   async asignarCaballo(caballoId: string, campoId: string | null): Promise<void> {
+    if (porApi()) {
+      const body: ApiBody<'PUT', '/caballos/{caballo_id}/campo'> = { campo_id: campoId }
+      await api.put(`/caballos/${caballoId}/campo`, body)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('caballo')
