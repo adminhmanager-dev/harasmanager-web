@@ -6,7 +6,7 @@
 | **Agente sugerido** | `migrador-services` |
 | **Depende de** | `WEB-002`, `API-012` |
 | **Estimación** | S (½ día) |
-| **Estado** | ⬜ Pendiente |
+| **Estado** | ✅ Hecho |
 
 ## Qué hay que hacer
 
@@ -14,8 +14,8 @@
 
 ## Terminado cuando
 
-- [ ] `src/types/api.generated.ts` commiteado y protegido de edición manual (deny en `.claude/settings.json`)
-- [ ] Job de CI que falla si está desactualizado
+- [x] `src/types/api.generated.ts` commiteado y protegido de edición manual (deny en `.claude/settings.json`)
+- [x] Job de CI que falla si está desactualizado
 
 ## Notas para quien lo implemente
 

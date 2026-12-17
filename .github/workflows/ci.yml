@@ -24,3 +24,36 @@ jobs:
           VITE_SUPABASE_ANON: ci
       - name: Docker build (prod)
         run: docker build --target prod -t harasmanager-web:ci --build-arg VITE_SUPABASE_URL=https://ci.invalid --build-arg VITE_SUPABASE_ANON=ci .
+
+  # WEB-003: src/types/api.generated.ts tiene que coincidir con el openapi.json del último
+  # CI verde de main en harasmanager-api (artefacto `openapi`). El repo api es privado:
+  # hace falta el secreto API_REPO_TOKEN (token fine-grained con Actions: read sobre ese repo).
+  api-types:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Bajar openapi.json del último CI verde de la API
+        id: openapi
+        env:
+          GH_TOKEN: ${{ secrets.API_REPO_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::Falta el secreto API_REPO_TOKEN: no se verifica api.generated.ts contra la API"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          run_id=$(gh run list -R tperezz/harasmanager-api -w CI -b main -s success -L 1 --json databaseId -q '.[0].databaseId')
+          gh run download "$run_id" -R tperezz/harasmanager-api -n openapi -D /tmp/openapi
+      - name: Tipos al día
+        if: steps.openapi.outputs.skip != 'true'
+        run: |
+          OPENAPI_URL=/tmp/openapi/openapi.json npm run gen:api
+          git diff --exit-code src/types/api.generated.ts || {
+            echo "::error::src/types/api.generated.ts está desactualizado. Corré 'make gen-api' (o 'make gen-api-local') y commiteá."
+            exit 1
+          }
