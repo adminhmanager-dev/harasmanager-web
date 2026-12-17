@@ -93,7 +93,7 @@ nacimiento, categoría, padre y madre) y \`CaballosPage\` lo abre desde \`locati
   { id: 'WEB-027', fase: 2, titulo: 'Migrar adminService, superAdminService, moduloService, perfilService, transferEmpresaService', agente: 'migrador-services', dep: ['WEB-022', 'API-061', 'API-062', 'API-032'], est: 'M',
     desc: 'Dominios `admin`, `superadmin`, `sociedades`. `functions.invoke(\'create-user\')` y `eliminar-usuario` pasan a endpoints de la API. `getMisAccesos` ⇒ `GET /me/modulos`.',
     ok: ['Invitar usuario y eliminar usuario funcionan por la API en staging', 'Ambos caminos testeados'] },
-  { id: 'WEB-028', fase: 2, titulo: 'Migrar notificacionService, leadsService, terminosService', agente: 'migrador-services', dep: ['WEB-020', 'API-060', 'API-064'], est: 'S',
+  { id: 'WEB-028', fase: 2, titulo: 'Migrar notificacionService, leadsService, terminosService', agente: 'migrador-services', dep: ['WEB-020', 'API-060', 'API-064'], est: 'S', done: true,
     desc: 'Dominios `alertas` y `legales`. `POST /leads` es público (landing).',
     ok: ['La landing sigue funcionando sin sesión', 'Ambos caminos testeados'] },
 
