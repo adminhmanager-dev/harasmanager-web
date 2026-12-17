@@ -6,7 +6,7 @@
 | **Agente sugerido** | `dev-frontend` |
 | **Depende de** | `WEB-002` |
 | **Estimación** | S (½ día) |
-| **Estado** | ⬜ Pendiente |
+| **Estado** | ✅ Hecho |
 
 ## Qué hay que hacer
 
@@ -14,8 +14,8 @@ Interceptar `ApiError`: 401 ⇒ cerrar sesión y redirigir a login; 403/404 ⇒ 
 
 ## Terminado cuando
 
-- [ ] Mismo UX de error para ambos caminos
-- [ ] Test del helper con `ApiError` y con errores de Supabase
+- [x] Mismo UX de error para ambos caminos
+- [x] Test del helper con `ApiError` y con errores de Supabase
 
 ## Notas para quien lo implemente
 

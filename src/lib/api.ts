@@ -69,6 +69,15 @@ async function tokenActual(): Promise<string | null> {
 
 type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
+// WEB-004: un 401 de la API = sesión vencida o revocada. Se cierra la sesión local y las rutas
+// protegidas mandan a /login solas (ven `isAuthenticated = false`). El handler se registra en
+// main.tsx para no acoplar el cliente HTTP al store de auth.
+let alExpirarSesion: (() => void | Promise<void>) | null = null
+
+export function onSesionExpirada(handler: (() => void | Promise<void>) | null): void {
+  alExpirarSesion = handler
+}
+
 async function request<T>(metodo: Metodo, path: string, body?: unknown, init?: RequestInit): Promise<T> {
   if (!BASE_URL) throw new Error('VITE_API_URL no está configurada')
   const token = await tokenActual()
@@ -95,6 +104,7 @@ async function request<T>(metodo: Metodo, path: string, body?: unknown, init?: R
     } catch {
       /* body no JSON */
     }
+    if (res.status === 401 && alExpirarSesion) await alExpirarSesion()
     throw new ApiError(res.status, code, detail)
   }
   if (res.status === 204) return undefined as T
