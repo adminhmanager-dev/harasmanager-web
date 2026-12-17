@@ -1,7 +1,7 @@
 # HarasManager Web
 
 Frontend de [HarasManager](https://github.com/Facundo-Arroquy/HarasManager), sistema multi-tenant
-de gestión equina. React 19 + Vite + TypeScript + Tailwind v4 + Zustand, con **bun**. En migración
+de gestión equina. React 19 + Vite + TypeScript + Tailwind v4 + Zustand, con **Node.js 24** y npm. En migración
 de Supabase directo a [`harasmanager-api`](../harasmanager-api) (FastAPI), dominio por dominio con
 feature flags.
 
@@ -11,10 +11,10 @@ feature flags.
 
 ## Levantar en local
 
-Requisitos: [bun](https://bun.sh), `make`. Docker solo para `make up`.
+Requisitos: [Node.js](https://nodejs.org) 24+ (ver `.nvmrc`) y npm, `make`. Docker solo para `make up`.
 
 ```bash
-make setup     # .env.local + bun install  → completar VITE_SUPABASE_URL y VITE_SUPABASE_ANON
+make setup     # .env.local + npm install  → completar VITE_SUPABASE_URL y VITE_SUPABASE_ANON
 make dev       # http://localhost:5173
 make check     # lint + typecheck + test + build (= CI)
 make help

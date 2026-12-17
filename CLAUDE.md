@@ -3,7 +3,7 @@
 ## Qué es este repo
 
 Frontend de HarasManager (gestión equina multi-tenant): **React 19 + Vite + TypeScript +
-Tailwind v4 + Zustand + React Router v7**, gestionado con **bun**. Es la copia del
+Tailwind v4 + Zustand + React Router v7**, gestionado con **Node.js 24 + npm** (ADR-009 del repo api). Es la copia del
 `frontend/` del repo legado `Facundo-Arroquy/HarasManager`, en proceso de migrar de hablar
 directo con Supabase a consumir `harasmanager-api` (FastAPI).
 
@@ -16,7 +16,7 @@ directo con Supabase a consumir `harasmanager-api` (FastAPI).
 ## Cómo correr
 
 ```bash
-make setup      # .env.local + bun install
+make setup      # .env.local + npm install
 make dev        # http://localhost:5173
 make check      # lint + typecheck + test + build (= CI)
 make gen-api    # regenera tipos desde la API local (:8000)
@@ -84,7 +84,7 @@ src/
 **Lo que NO hacer**
 - No reescribir pantallas "aprovechando" la migración. Un ticket = un service, mismos componentes.
 - No borrar el camino Supabase de un dominio antes de WEB-050 para ese dominio.
-- No agregar dependencias sin justificar en el PR. `bun add` deja `bun.lock` actualizado.
+- No agregar dependencias sin justificar en el PR. `npm install <pkg>` deja `package-lock.json` actualizado; CI usa `npm ci`.
 
 ## Agentes y comandos
 

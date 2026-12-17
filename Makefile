@@ -1,7 +1,7 @@
 # HarasManager Web — atajos de desarrollo. `make help` lista los comandos.
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
-BUN := bun
+NPM := npm
 COMPOSE := docker compose
 
 .PHONY: help setup dev build preview test test-watch lint typecheck check gen-api up down docker-build tf-init tf-plan tf-apply clean
@@ -9,37 +9,37 @@ COMPOSE := docker compose
 help: ## Lista los comandos disponibles
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
-setup: ## Primera vez: .env.local + bun install
+setup: ## Primera vez: .env.local + npm install
 	@test -f .env.local || cp .env.example .env.local
-	$(BUN) install
+	$(NPM) install
 	@echo "Completá .env.local y corré 'make dev'."
 
 dev: ## Vite en http://localhost:5173
-	$(BUN) run dev
+	$(NPM) run dev
 
 build: ## Build de producción en dist/
-	$(BUN) run build
+	$(NPM) run build
 
 preview: ## Sirve dist/ localmente
-	$(BUN) run preview
+	$(NPM) run preview
 
 test: ## Tests (vitest run)
-	$(BUN) run test
+	$(NPM) test
 
 test-watch: ## Tests en modo watch
-	$(BUN) run test:watch
+	$(NPM) run test:watch
 
 lint: ## eslint
-	$(BUN) run lint
+	$(NPM) run lint
 
 typecheck: ## tsc --noEmit
-	$(BUN) run typecheck
+	$(NPM) run typecheck
 
 check: ## lint + typecheck + test + build (lo mismo que CI)
-	$(BUN) run check
+	$(NPM) run check
 
 gen-api: ## Regenera src/types/api.generated.ts desde la API local (o OPENAPI_URL=...)
-	$(BUN) run gen:api
+	$(NPM) run gen:api
 
 up: ## Front + API + DB con docker compose (requiere ../harasmanager-api)
 	$(COMPOSE) up --build

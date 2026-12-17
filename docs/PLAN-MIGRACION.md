@@ -1,6 +1,6 @@
 # Plan de migración del front — fases y tickets
 
-> Generado por `scripts/gen-tickets.ts` (`bun run scripts/gen-tickets.ts`). Para marcar un ticket
+> Generado por `scripts/gen-tickets.ts` (`node scripts/gen-tickets.ts`). Para marcar un ticket
 > como hecho, poner `done: true` en la lista y regenerar.
 
 **Progreso:** 2/22 tickets. Las dependencias `API-*` viven en el repo `harasmanager-api`
@@ -25,7 +25,7 @@ WEB-050 (todo por API) ──▶ API-101 (movimiento de datos) ──▶ WEB-051
 
 ## Fase 0 — Fundaciones
 
-Repo con bun, cliente API, tipos generados, CI.
+Repo con Node 24 + npm, cliente API, tipos generados, CI.
 
 | | Ticket | Título | Agente | Depende de | Est. |
 |---|---|---|---|---|---|
@@ -91,7 +91,7 @@ Borrar el camino Supabase dominio por dominio; sacar supabase-js de todo salvo A
 
 | Service | Líneas | RPCs | Storage/Functions | Ticket |
 |---|---|---|---|---|
-| crianzaService | 972 | 15 | — | WEB-010, WEB-023 |
+| crianzaService | 1002 | 15 | — | WEB-010, WEB-023 |
 | caballoService | 617 | 8 | — | WEB-021 |
 | historialService | 424 | 3 | storage | WEB-024, WEB-031 |
 | superAdminService | 403 | 2 | 3 functions | WEB-027 |
