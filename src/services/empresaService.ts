@@ -1,4 +1,6 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import type { Api } from '../types/api'
 
 export interface EmpresaVisible {
   id:     string
@@ -12,9 +14,12 @@ export interface EmpresaVisible {
  * Va por RPC porque la RLS de `sociedad` es `tiene_membresia(id)`: el
  * veterinario no puede leer el nombre de las empresas con las que trabaja con
  * una query directa.
+ *
+ * WEB-022: con el flag `sociedades` va por `GET /sociedades/mias` (API-051), que llama a la misma RPC.
  */
 export const empresaService = {
   async listarVisibles(): Promise<EmpresaVisible[]> {
+    if (usaApi('sociedades')) return api.get<Api<'GET', '/sociedades/mias'>>('/sociedades/mias')
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('get_empresas_visibles')
     if (error) throw error

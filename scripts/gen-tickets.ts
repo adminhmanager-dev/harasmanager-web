@@ -56,7 +56,7 @@ Consumidor nuevo desde el PR #137 del legado: **Yeguas preñadas** (\`/prenadas\
 seguir viniendo en el camino API. \`NuevoCaballoModal\` ahora acepta \`initialValues\` (fecha de
 nacimiento, categoría, padre y madre) y \`CaballosPage\` lo abre desde \`location.state.nuevoCaballo\`.`,
     ok: ['`importarCaballos` (utils) sigue funcionando: la importación masiva pasa por el endpoint de alta', 'Tests de ambos caminos por función', 'Sin cambios en `pages/caballos`'] },
-  { id: 'WEB-022', fase: 2, titulo: 'Migrar campoService, tagService, marcaService, empresaService', agente: 'migrador-services', dep: ['WEB-021', 'API-053', 'API-054', 'API-051'], est: 'S',
+  { id: 'WEB-022', fase: 2, titulo: 'Migrar campoService, tagService, marcaService, empresaService', agente: 'migrador-services', dep: ['WEB-021', 'API-053', 'API-054', 'API-051'], est: 'S', parcial: true,
     desc: 'Services chicos de la sociedad. Dominios `campos`, `tags`, `sociedades`.',
     ok: ['Ambos caminos testeados'] },
   { id: 'WEB-023', fase: 2, titulo: 'Migrar crianzaService completo y vaciar crianzaStore de reglas', agente: 'migrador-services', dep: ['WEB-021', 'API-057'], est: 'XL',

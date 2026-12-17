@@ -1,4 +1,12 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import { useAuthStore } from '../store/authStore'
+import type { Api, ApiBody } from '../types/api'
+
+// WEB-022: con el flag `tags` va por la API (API-050 catálogo, API-054 asignaciones).
+const porApi = () => usaApi('tags')
+/** Tope de `AsignacionMasivaTagIn.caballo_ids`. */
+const LOTE_MASIVO = 500
 
 // =============================================================================
 // Tags de caballos — migración 20260802120000
@@ -26,6 +34,7 @@ export const CATEGORIAS_CON_TAGS: string[] = ['Caballo', 'Yegua', 'Padrillo', 'P
 
 export const tagService = {
   async listar(): Promise<Tag[]> {
+    if (porApi()) return api.get<Api<'GET', '/catalogos/tags'>>('/catalogos/tags')
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cat_tag')
@@ -40,6 +49,17 @@ export const tagService = {
   async porCaballos(caballoIds: string[]): Promise<Map<string, Tag[]>> {
     const mapa = new Map<string, Tag[]>()
     if (caballoIds.length === 0) return mapa
+
+    if (porApi()) {
+      // La API no tiene lectura en lote: una por caballo (el único uso hoy es `deCaballo`).
+      const tags = await Promise.all(
+        caballoIds.map((id) => api.get<Api<'GET', '/caballos/{caballo_id}/tags'>>(`/caballos/${id}/tags`)),
+      )
+      caballoIds.forEach((id, i) => {
+        if (tags[i].length > 0) mapa.set(id, tags[i])
+      })
+      return mapa
+    }
 
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
@@ -68,6 +88,25 @@ export const tagService = {
    */
   async asignarMasivo(caballoIds: string[], tagId: number, asignar: boolean): Promise<void> {
     if (caballoIds.length === 0) return
+
+    if (porApi()) {
+      // La firma no trae el contexto: el vet va por /vet, el resto por su sociedad activa.
+      const { rol, sociedadActiva } = useAuthStore.getState()
+      const ruta =
+        rol === 'veterinario' || !sociedadActiva
+          ? '/vet/caballos/tags'
+          : `/sociedades/${sociedadActiva.id}/caballos/tags`
+      for (let i = 0; i < caballoIds.length; i += LOTE_MASIVO) {
+        const body: ApiBody<'POST', '/vet/caballos/tags'> = {
+          caballo_ids: caballoIds.slice(i, i + LOTE_MASIVO),
+          tag_id: tagId,
+          asignar,
+        }
+        await api.post(ruta, body)
+      }
+      return
+    }
+
     const supabase = getSupabaseClient()
 
     if (!asignar) {
@@ -92,6 +131,11 @@ export const tagService = {
 
   /** Reemplaza los tags del caballo por la lista recibida. */
   async guardar(caballoId: string, tagIds: number[]): Promise<void> {
+    if (porApi()) {
+      const body: ApiBody<'PUT', '/caballos/{caballo_id}/tags'> = { tag_ids: tagIds }
+      await api.put(`/caballos/${caballoId}/tags`, body)
+      return
+    }
     const supabase = getSupabaseClient()
 
     const { data: actuales, error: errorLectura } = await supabase
