@@ -1,13 +1,79 @@
-// Extrae un mensaje legible de cualquier error capturado (Supabase, Error, etc.)
-// sin recurrir a `any`. Los errores de Supabase son objetos planos con `message`.
-export function mensajeError(e: unknown, fallback = 'Error desconocido'): string {
+// Mensajes para la persona que usa la app, no para quien la programa. Los errores técnicos
+// (PostgREST, SQLSTATE de Postgres, red, 5xx) se traducen; los de negocio (RAISE EXCEPTION
+// P0001, SQLSTATE propios HMxxx, `DomainError` de la API) ya vienen escritos para el usuario
+// y se muestran tal cual.
+export const MENSAJES = {
+  red: 'No hay conexión con el servidor. Revisá tu internet y probá de nuevo.',
+  sesion: 'Tu sesión venció. Volvé a ingresar.',
+  permiso: 'No tenés permiso para hacer esto.',
+  noEncontrado: 'No encontramos lo que buscabas. Puede que se haya borrado o que ya no tengas acceso.',
+  noDisponible:
+    'Esta función no está disponible por un problema del sistema, no por algo que hayas hecho. Si sigue pasando, avisá a soporte.',
+  servidor: 'Hubo un problema en el servidor. Probá de nuevo en unos minutos.',
+  demora: 'La operación tardó demasiado. Probá de nuevo.',
+  duplicado: 'Ya existe un registro con esos datos.',
+  enUso: 'No se puede completar porque hay otros datos que dependen de este.',
+  faltaDato: 'Falta completar un dato obligatorio.',
+  datoInvalido: 'Algún dato no tiene un valor válido. Revisalo y probá de nuevo.',
+  validacion: 'Hay datos del formulario que no son válidos. Revisalos y probá de nuevo.',
+} as const
+
+// SQLSTATE de Postgres y códigos de PostgREST → mensaje claro.
+const POR_CODIGO: Record<string, string> = {
+  PGRST301: MENSAJES.sesion,
+  PGRST303: MENSAJES.sesion,
+  PGRST202: MENSAJES.noDisponible, // función inexistente en el schema
+  PGRST200: MENSAJES.noDisponible, // relación inexistente
+  PGRST204: MENSAJES.noDisponible, // columna inexistente
+  PGRST205: MENSAJES.noDisponible, // tabla inexistente
+  '42883': MENSAJES.noDisponible, // undefined_function
+  '42P01': MENSAJES.noDisponible, // undefined_table
+  '42703': MENSAJES.noDisponible, // undefined_column
+  PGRST116: MENSAJES.noEncontrado,
+  '42501': MENSAJES.permiso,
+  '57014': MENSAJES.demora,
+  '23505': MENSAJES.duplicado,
+  '23503': MENSAJES.enUso,
+  '23502': MENSAJES.faltaDato,
+  '23514': MENSAJES.datoInvalido,
+  '22P02': MENSAJES.datoInvalido,
+}
+
+// Un código técnico que no está en la tabla: su texto es para desarrolladores.
+function esCodigoTecnico(code: string): boolean {
+  if (code === 'P0001' || /^HM\d{3}$/.test(code)) return false
+  return code.startsWith('PGRST') || /^[0-9A-Z]{5}$/.test(code)
+}
+
+function esErrorDeRed(e: unknown): boolean {
+  return e instanceof TypeError && /fetch|network|load failed/i.test(e.message)
+}
+
+function textoDe(e: unknown): string | undefined {
   if (e instanceof Error) return e.message
   if (typeof e === 'string') return e
   if (e && typeof e === 'object' && 'message' in e) {
     const msg = (e as { message?: unknown }).message
     if (typeof msg === 'string') return msg
   }
-  return fallback
+  return undefined
+}
+
+/**
+ * Mensaje claro para mostrarle al usuario, venga de la API, de Supabase o de la red.
+ * `fallback` describe qué se estaba haciendo ("No se pudieron cargar los caballos.") y se usa
+ * cuando el error es técnico y no hay un mensaje mejor.
+ */
+export function mensajeError(e: unknown, fallback = 'Ocurrió un error. Probá de nuevo.'): string {
+  if (esErrorDeRed(e)) return MENSAJES.red
+  const status = statusDe(e)
+  const code = codigoDe(e)
+  if (status === 401) return MENSAJES.sesion
+  if (status !== undefined && status >= 500) return MENSAJES.servidor
+  if (status === 422 && code === 'http_error') return MENSAJES.validacion // validación de FastAPI (JSON)
+  if (code && POR_CODIGO[code]) return POR_CODIGO[code]
+  if (code && esCodigoTecnico(code)) return fallback
+  return textoDe(e) || fallback
 }
 
 // ─── Mismo UX de error para la API y para Supabase (WEB-004) ───────────────────
@@ -61,7 +127,7 @@ export function mostrarErrorApi(
   fallback = 'Ocurrió un error. Probá de nuevo.',
 ): { mensaje: string; destino: DestinoError } {
   const destino = destinoError(e)
-  const mensaje = destino === 'sesion' ? 'Tu sesión venció. Volvé a ingresar.' : mensajeError(e, fallback)
+  const mensaje = destino === 'sesion' ? MENSAJES.sesion : mensajeError(e, fallback)
   if (destino === 'toast') toast('error', mensaje)
   return { mensaje, destino }
 }

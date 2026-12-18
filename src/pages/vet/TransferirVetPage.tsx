@@ -10,6 +10,7 @@ export default function TransferirVetPage() {
   const [sociedades, setSociedades]   = useState<SociedadItem[]>([])
   const [loading, setLoading]         = useState(true)
   const [error, setError]             = useState<string | null>(null)
+  const [errorCarga, setErrorCarga]   = useState<string | null>(null)
 
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
   const [destino, setDestino]             = useState<string>('')
@@ -17,17 +18,21 @@ export default function TransferirVetPage() {
   const [exito, setExito]                 = useState(false)
 
   useEffect(() => {
-    Promise.all([
+    // Por separado: si falla la lista de organizaciones, los caballos se siguen viendo.
+    Promise.allSettled([
       caballoService.listarDelVeterinario(),
       transferEmpresaService.listarTodasSociedades(),
     ])
       .then(([cabs, socs]) => {
-        // Solo caballos sin organización (creados por el vet)
-        const propios = cabs.filter((c) => !c.sociedad_id || c.sociedad_id === null)
-        setCaballos(propios as Caballo[])
-        setSociedades(socs)
+        if (cabs.status === 'fulfilled') {
+          // Solo caballos sin organización (creados por el vet)
+          setCaballos(cabs.value.filter((c) => !c.sociedad_id) as Caballo[])
+        } else {
+          setErrorCarga(mensajeError(cabs.reason, 'No se pudieron cargar tus caballos.'))
+        }
+        if (socs.status === 'fulfilled') setSociedades(socs.value)
+        else setError(mensajeError(socs.reason, 'No se pudo cargar la lista de organizaciones.'))
       })
-      .catch((e) => setError(mensajeError(e, 'Error al cargar datos')))
       .finally(() => setLoading(false))
   }, [])
 
@@ -61,7 +66,7 @@ export default function TransferirVetPage() {
       setExito(true)
       setTimeout(() => setExito(false), 4000)
     } catch (e) {
-      setError(mensajeError(e, 'Error al transferir'))
+      setError(mensajeError(e, 'No se pudieron transferir los caballos.'))
     } finally {
       setTransfiriendo(false)
     }
@@ -113,7 +118,9 @@ export default function TransferirVetPage() {
           )}
         </div>
 
-        {caballos.length === 0 ? (
+        {errorCarga ? (
+          <p className="px-4 py-8 text-sm text-rose-600 text-center">{errorCarga}</p>
+        ) : caballos.length === 0 ? (
           <p className="px-4 py-8 text-sm text-slate-400 text-center">
             No tenés caballos propios para transferir.
           </p>
@@ -154,7 +161,9 @@ export default function TransferirVetPage() {
             </span>
           </div>
 
-          {sociedades.length === 0 ? (
+          {error && sociedades.length === 0 ? (
+            <p className="text-sm text-slate-400">Elegí el destino cuando se pueda cargar la lista.</p>
+          ) : sociedades.length === 0 ? (
             <p className="text-sm text-slate-400">No hay organizaciones registradas.</p>
           ) : (
             <select
