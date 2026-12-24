@@ -1,5 +1,8 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import type { Api, ApiBody, Schema } from '../types/api'
 import { nombreCaballo } from '../utils/caballo'
+import { pathImagenConsulta } from '../utils/storage'
 
 export interface NuevaConsultaPayload {
   caballoId: string
@@ -77,6 +80,98 @@ export interface AlertaVet {
   dias_restantes: number
 }
 
+// ── Camino API (WEB-024) ─────────────────────────────────────────────────────
+// Las imágenes se siguen subiendo a Supabase Storage hasta WEB-031.
+
+const porApi = () => usaApi('historial')
+
+/** El tope de filas por consulta que acepta la API. */
+const LIMITE_API = 500
+
+/** Con sociedad, las de sus caballos; sin sociedad, las de los caballos del veterinario. */
+const rutaHistorial = (sociedadId?: string) =>
+  sociedadId ? `/sociedades/${sociedadId}/historial` : '/vet/historial'
+
+/**
+ * Todas las consultas entre dos instantes. La API corta en `LIMITE_API`: si una tanda viene llena se
+ * pide la siguiente desde la última fecha, para que el calendario no pierda los días del final.
+ */
+async function rangoApi(ruta: string, desde: string, hasta: string): Promise<Schema<'ConsultaResumenOut'>[]> {
+  const porId = new Map<string, Schema<'ConsultaResumenOut'>>()
+  let inicio = desde
+  for (;;) {
+    const q = new URLSearchParams({ desde: inicio, hasta, orden: 'asc', limite: String(LIMITE_API) })
+    const tanda = await api.get<Schema<'ConsultaResumenOut'>[]>(`${ruta}?${q}`)
+    const antes = porId.size
+    for (const fila of tanda) porId.set(fila.id, fila)
+    if (tanda.length < LIMITE_API || porId.size === antes) return [...porId.values()]
+    inicio = tanda[tanda.length - 1].fecha_consulta
+  }
+}
+
+const aResumen = (
+  h: Schema<'ConsultaResumenOut'> | Schema<'ConsultaRecienteVetOut'>,
+): HistorialResumen => ({
+  id:               h.id,
+  fecha_consulta:   h.fecha_consulta,
+  proxima_consulta: h.proxima_consulta,
+  caballo_id:       h.caballo_id,
+  caballo_nombre:   h.caballo_nombre ?? '—',
+  tipo:             h.tipo ?? 'Consulta',
+  diagnostico:      h.diagnostico,
+})
+
+/** Consulta de la API con los embeds que leen `HistorialCard` y `NuevaConsultaModal`. */
+const aFicha = (h: Schema<'ConsultaOut'>) => ({
+  id:               h.id,
+  fecha_consulta:   h.fecha_consulta,
+  estado:           h.estado,
+  diagnostico:      h.diagnostico,
+  tratamiento:      h.tratamiento,
+  creado_por:       h.creado_por,
+  observaciones:    h.observaciones,
+  proxima_consulta: h.proxima_consulta,
+  imagen_url:       h.imagen_url,
+  caballo_id:       h.caballo_id,
+  created_at:       h.created_at,
+  trabajo_externo:  h.trabajo_externo,
+  cat_tipo_consulta: { id: h.tipo_consulta_id, nombre: h.tipo ?? 'Consulta' },
+  // La API manda el nombre completo en un solo texto; las pantallas muestran nombre + apellido.
+  usuario: { nombre: h.veterinario ?? '', apellido: '' },
+  historial_parte_afectada: h.partes_afectadas.map((p) => ({
+    id: p.id, lado: p.lado, descripcion: p.descripcion, cat_parte_cuerpo: { nombre: p.parte_nombre ?? '' },
+  })),
+  historial_medicamento: h.medicamentos,
+})
+
+function cuerpoConsulta(
+  payload: Omit<NuevaConsultaPayload, 'caballoId' | 'creadoPor'>,
+): ApiBody<'PUT', '/historial/{historial_id}'> {
+  return {
+    tipo_consulta_id: payload.tipoConsultaId,
+    fecha_consulta:   payload.fechaConsulta,
+    diagnostico:      payload.diagnostico ?? null,
+    tratamiento:      payload.tratamiento ?? null,
+    observaciones:    payload.observaciones ?? null,
+    proxima_consulta: payload.proximaConsulta ?? null,
+    estado:           payload.estado,
+    trabajo_externo:  payload.trabajoExterno ?? false,
+    // Las consultas viejas guardan la URL pública; la API solo acepta el path del bucket.
+    imagen_url:       payload.imagenUrl ? pathImagenConsulta(payload.imagenUrl) : null,
+    partes_afectadas: payload.partesAfectadas.map((p) => ({
+      parte_cuerpo_id: p.parteCuerpoId,
+      lado:            p.lado as Schema<'ParteAfectadaIn'>['lado'],
+      descripcion:     p.descripcion ?? null,
+    })),
+    medicamentos: payload.medicamentos.map((m) => ({
+      medicamento:        m.medicamento,
+      dosis:              m.dosis ?? null,
+      via_administracion: m.viaAdministracion ?? null,
+      duracion_dias:      m.duracionDias ?? null,
+    })),
+  }
+}
+
 export const historialService = {
   async subirImagenConsulta(caballoId: string, file: File): Promise<string> {
     const supabase = getSupabaseClient()
@@ -90,6 +185,10 @@ export const historialService = {
   },
 
   async listarRecientesVet(limit = 5): Promise<HistorialResumen[]> {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/vet/historial/recientes'>>(`/vet/historial/recientes?limite=${limit}`)
+      return filas.map(aResumen)
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('get_consultas_recientes_vet', { p_limit: limit })
     if (error) throw error
@@ -108,6 +207,10 @@ export const historialService = {
   },
 
   async listarAlertasVet(): Promise<AlertaVet[]> {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/vet/alertas'>>('/vet/alertas')
+      return filas.map((a) => ({ ...a, caballo_nombre: a.caballo_nombre ?? '—' }))
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('get_alertas_vet')
     if (error) throw error
@@ -115,6 +218,12 @@ export const historialService = {
   },
 
   async listarRecientesTodos(sociedadId: string, limit = 8): Promise<HistorialResumen[]> {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/sociedades/{sociedad_id}/historial'>>(
+        `/sociedades/${sociedadId}/historial?orden=desc&limite=${limit}`,
+      )
+      return filas.map(aResumen)
+    }
     const supabase = getSupabaseClient()
     // RLS restringe por sociedad; el filtro explicit es por si acaso
     const { data, error } = await supabase
@@ -152,6 +261,21 @@ export const historialService = {
   async listarPorRango(
     desde: string, hasta: string, sociedadId?: string,
   ): Promise<ConsultaCalendario[]> {
+    if (porApi()) {
+      const filas = await rangoApi(rutaHistorial(sociedadId), `${desde}T00:00:00Z`, `${hasta}T23:59:59Z`)
+      return filas.map((h) => ({
+        id:             h.id,
+        fecha_consulta: h.fecha_consulta,
+        estado:         h.estado as EstadoConsulta,
+        caballo_id:     h.caballo_id,
+        caballo_nombre: nombreCaballo({ nombre: h.caballo_nombre, numero_registro: h.numero_registro }),
+        sociedad_id:    h.sociedad_id,
+        tipo:           h.tipo ?? 'Consulta',
+        diagnostico:    h.diagnostico,
+        veterinario:    h.veterinario,
+        creado_por:     h.creado_por,
+      }))
+    }
     const supabase = getSupabaseClient()
     let query = supabase
       .from('historial_clinico')
@@ -204,6 +328,22 @@ export const historialService = {
       limit?: number
     },
   ): Promise<TrabajoRealizado[]> {
+    if (porApi()) {
+      const q = new URLSearchParams({ estado: 'realizada', orden: 'desc', limite: String(limit) })
+      if (externo !== undefined) q.set('externo', String(externo))
+      const filas = await api.get<Schema<'ConsultaResumenOut'>[]>(`${rutaHistorial(sociedadId)}?${q}`)
+      return filas.map((h) => ({
+        id:              h.id,
+        fecha_consulta:  h.fecha_consulta,
+        caballo_id:      h.caballo_id,
+        caballo_nombre:  nombreCaballo({ nombre: h.caballo_nombre, numero_registro: h.numero_registro }),
+        tipo:            h.tipo ?? 'Consulta',
+        diagnostico:     h.diagnostico,
+        tratamiento:     h.tratamiento,
+        veterinario:     h.veterinario,
+        trabajo_externo: h.trabajo_externo,
+      }))
+    }
     const supabase = getSupabaseClient()
     let query = supabase
       .from('historial_clinico')
@@ -243,6 +383,11 @@ export const historialService = {
 
   /** Mueve una consulta a otra fecha y horario. Solo puede su autor (RLS). */
   async reagendar(historialId: string, fechaISO: string): Promise<void> {
+    if (porApi()) {
+      const body: ApiBody<'PUT', '/historial/{historial_id}/fecha'> = { fecha_consulta: fechaISO }
+      await api.put(`/historial/${historialId}/fecha`, body)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('historial_clinico')
@@ -256,6 +401,8 @@ export const historialService = {
    * las `pendiente` propias. Partes afectadas y medicamentos se van en cascada.
    */
   async eliminar(historialId: string): Promise<void> {
+    // En la API no hay borrado físico: sacar una agendada también es anularla (deja de verse).
+    if (porApi()) return api.post<void>(`/historial/${historialId}/anulacion`)
     const supabase = getSupabaseClient()
     const { error } = await supabase.from('historial_clinico').delete().eq('id', historialId)
     if (error) throw error
@@ -266,6 +413,7 @@ export const historialService = {
    * base y en auditoría, pero la RLS deja de devolverla en toda la app.
    */
   async anular(historialId: string): Promise<void> {
+    if (porApi()) return api.post<void>(`/historial/${historialId}/anulacion`)
     const supabase = getSupabaseClient()
     const { error } = await supabase.rpc('anular_consulta', { p_historial_id: historialId })
     if (error) throw error
@@ -273,6 +421,7 @@ export const historialService = {
 
   /** Una consulta con todo su detalle, para completarla desde el calendario. */
   async obtenerPorId(historialId: string) {
+    if (porApi()) return aFicha(await api.get<Api<'GET', '/historial/{historial_id}'>>(`/historial/${historialId}`))
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('historial_clinico')
@@ -297,6 +446,10 @@ export const historialService = {
   },
 
   async listarPorCaballo(caballoId: string) {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/caballos/{caballo_id}/historial'>>(`/caballos/${caballoId}/historial`)
+      return filas.map(aFicha)
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('historial_clinico')
@@ -323,6 +476,12 @@ export const historialService = {
     historialId: string,
     payload: Omit<NuevaConsultaPayload, 'caballoId' | 'creadoPor'>
   ): Promise<void> {
+    // La API reemplaza partes y medicamentos en la misma transacción que la consulta.
+    if (porApi()) {
+      const body: ApiBody<'PUT', '/historial/{historial_id}'> = cuerpoConsulta(payload)
+      await api.put(`/historial/${historialId}`, body)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error: e1 } = await supabase
       .from('historial_clinico')
@@ -370,6 +529,15 @@ export const historialService = {
   },
 
   async crear(payload: NuevaConsultaPayload) {
+    if (porApi()) {
+      const body: ApiBody<'POST', '/caballos/{caballo_id}/historial'> = {
+        ...cuerpoConsulta(payload), estado: payload.estado ?? 'realizada',
+      }
+      const creada = await api.post<Api<'POST', '/caballos/{caballo_id}/historial'>>(
+        `/caballos/${payload.caballoId}/historial`, body,
+      )
+      return { id: creada.id }
+    }
     const supabase = getSupabaseClient()
 
     // Insertar historial_clinico
