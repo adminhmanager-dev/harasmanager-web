@@ -22,7 +22,7 @@ export function ResultadoVerificacion({ dias }: { dias: VerificacionDia[] }) {
           {formatFecha(d.dia)}: {ESTADOS[d.estado]}{d.tardias > 0 && ` (${d.tardias})`}
         </li>
       ))}
-      <li className="text-zinc-500">Los otros {dias.length - raros.length} días coinciden.</li>
+      {raros.length < dias.length && <li className="text-zinc-500">El resto de los días ({dias.length - raros.length}) coincide.</li>}
     </ul>
   )
 }

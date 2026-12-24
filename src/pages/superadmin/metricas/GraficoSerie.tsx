@@ -1,6 +1,6 @@
 // Líneas en el tiempo en SVG propio: es un chunk de pocos kB (se importa con `lazy`) y evita sumar una
 // librería de gráficos para una sola forma.
-import { useId, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 import type { Granularidad } from '../../../services/metricasService'
 import { etiquetaPeriodo, formatear, topeEje, tramos } from './modelo'
 
@@ -19,12 +19,20 @@ interface Props {
   alto?: number
 }
 
-const ANCHO = 600
+const ANCHO_INICIAL = 600
 const MARGEN = { arriba: 10, derecha: 8, abajo: 20, izquierda: 8 }
 
 export default function GraficoSerie({ titulo, unidad, granularidad, series, alto = 120 }: Props) {
   const idTitulo = useId()
   const [foco, setFoco] = useState<number | null>(null)
+  // El viewBox mide lo mismo que el contenedor: así textos y líneas tienen el mismo tamaño en todos.
+  const [anchoTotal, setAnchoTotal] = useState(ANCHO_INICIAL)
+  const medir = useCallback((caja: HTMLDivElement | null) => {
+    if (!caja) return
+    const observador = new ResizeObserver(() => { if (caja.clientWidth > 0) setAnchoTotal(caja.clientWidth) })
+    observador.observe(caja)
+    return () => observador.disconnect()
+  }, [])
   const periodos = series[0]?.puntos.map((p) => p.periodo) ?? []
   const valores = series.flatMap((s) => s.puntos.map((p) => p.valor)).filter((v): v is number => v !== null)
   if (periodos.length === 0 || valores.length === 0) {
@@ -32,7 +40,7 @@ export default function GraficoSerie({ titulo, unidad, granularidad, series, alt
   }
 
   const tope = topeEje(Math.max(...valores))
-  const ancho = ANCHO - MARGEN.izquierda - MARGEN.derecha
+  const ancho = anchoTotal - MARGEN.izquierda - MARGEN.derecha
   const altura = alto - MARGEN.arriba - MARGEN.abajo
   const x = (i: number) => MARGEN.izquierda + (periodos.length === 1 ? ancho / 2 : (i * ancho) / (periodos.length - 1))
   const y = (v: number) => MARGEN.arriba + altura * (1 - v / tope)
@@ -52,16 +60,16 @@ export default function GraficoSerie({ titulo, unidad, granularidad, series, alt
         </ul>
       )}
 
-      <div className="relative">
+      <div ref={medir} className="relative">
         <svg
-          viewBox={`0 0 ${ANCHO} ${alto}`}
+          viewBox={`0 0 ${anchoTotal} ${alto}`}
           className="w-full rounded focus:outline-none focus-visible:ring-1 focus-visible:ring-zinc-500"
           role="img"
           aria-labelledby={idTitulo}
           tabIndex={0}
           onPointerMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect()
-            const px = ((e.clientX - r.left) / r.width) * ANCHO - MARGEN.izquierda
+            const px = ((e.clientX - r.left) / r.width) * anchoTotal - MARGEN.izquierda
             setFoco(Math.min(periodos.length - 1, Math.max(0, Math.round((px / ancho) * (periodos.length - 1)))))
           }}
           onPointerLeave={() => setFoco(null)}
@@ -73,12 +81,12 @@ export default function GraficoSerie({ titulo, unidad, granularidad, series, alt
         >
           <title id={idTitulo}>{titulo}</title>
           {[0, tope].map((v) => (
-            <line key={v} x1={MARGEN.izquierda} x2={ANCHO - MARGEN.derecha} y1={y(v)} y2={y(v)} stroke="#3f3f46" strokeWidth={1} />
+            <line key={v} x1={MARGEN.izquierda} x2={anchoTotal - MARGEN.derecha} y1={y(v)} y2={y(v)} stroke="#3f3f46" strokeWidth={1} />
           ))}
           <text x={MARGEN.izquierda} y={y(tope) + 12} fontSize={11} fill="#a1a1aa">{formatear(tope, unidad === 'ms' ? '' : unidad)}</text>
           <text x={MARGEN.izquierda} y={alto - 5} fontSize={11} fill="#a1a1aa">{etiquetaPeriodo(periodos[0], granularidad)}</text>
           {periodos.length > 1 && (
-            <text x={ANCHO - MARGEN.derecha} y={alto - 5} fontSize={11} fill="#a1a1aa" textAnchor="end">
+            <text x={anchoTotal - MARGEN.derecha} y={alto - 5} fontSize={11} fill="#a1a1aa" textAnchor="end">
               {etiquetaPeriodo(periodos[periodos.length - 1], granularidad)}
             </text>
           )}
@@ -102,7 +110,7 @@ export default function GraficoSerie({ titulo, unidad, granularidad, series, alt
         {foco !== null && (
           <div
             className="pointer-events-none absolute top-0 z-10 min-w-32 rounded border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-[11px] shadow-lg"
-            style={foco < periodos.length / 2 ? { left: `calc(${(x(foco) / ANCHO) * 100}% + 8px)` } : { right: `calc(${100 - (x(foco) / ANCHO) * 100}% + 8px)` }}
+            style={foco < periodos.length / 2 ? { left: `calc(${(x(foco) / anchoTotal) * 100}% + 8px)` } : { right: `calc(${100 - (x(foco) / anchoTotal) * 100}% + 8px)` }}
           >
             <p className="text-zinc-500">{etiquetaPeriodo(periodos[foco], granularidad)}</p>
             {series.map((s) => {

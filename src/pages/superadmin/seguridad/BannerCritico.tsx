@@ -23,7 +23,7 @@ export function BannerCriticoVista({ eventos, hayMas, error }: { eventos: Evento
       <p className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 text-xs">
         <ShieldAlert size={15} className="shrink-0" />
         <strong>{hayMas ? `Más de ${eventos.length}` : eventos.length} {eventos.length === 1 && !hayMas ? 'evento crítico' : 'eventos críticos'} de seguridad</strong>
-        en los últimos {DIAS_AVISO_CRITICO} días. Último: {TIPOS[ultimo.tipo] ?? ultimo.tipo}, {fechaHora(ultimo.created_at)}.
+        en los últimos {DIAS_AVISO_CRITICO} días. Último: {TIPOS[ultimo.tipo] ?? ultimo.tipo} ({fechaHora(ultimo.created_at)}).
         <Link to={`/superadmin?tab=seguridad&severidad=critica&desde=${desde}`} className="font-medium underline">Ver</Link>
       </p>
     </div>
