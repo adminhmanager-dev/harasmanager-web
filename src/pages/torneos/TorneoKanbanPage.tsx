@@ -203,9 +203,9 @@ export default function TorneoKanbanPage() {
         ? `¿Sacar a ${jugador.nombre} del torneo? Sus ${asignados} caballo(s) vuelven a disponibles.`
         : `¿Sacar a ${jugador.nombre} del torneo?`,
     )
-    if (!ok) return
+    if (!ok || !torneoId) return
     try {
-      await torneoService.quitarJugador(jugador.id)
+      await torneoService.quitarJugador(torneoId, jugador.id)
       await cargar()
     } catch (e) {
       setError(mensajeError(e))
