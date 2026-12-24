@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../lib/api'
-import { MENSAJES, destinoError, esLimiteCaballosVet, esLimiteMembresiaVet, mensajeError, mostrarErrorApi } from './error'
+import { MENSAJES, codigoSoporte, destinoError, esLimiteCaballosVet, esLimiteMembresiaVet, mensajeError, mostrarErrorApi } from './error'
 
 // Forma de los errores de supabase-js/PostgREST: objetos planos con message y code.
 const supa = (code: string, message: string) => ({ code, message, details: null, hint: null })
@@ -97,5 +97,22 @@ describe('mensajeError: mensajes claros para el usuario', () => {
     expect(mensajeError(new ApiError(422, 'business_rule', 'La receptora ya tiene un embrión'))).toBe('La receptora ya tiene un embrión')
     expect(mensajeError(new ApiError(404, 'not_found', 'Caballo no encontrado'))).toBe('Caballo no encontrado')
     expect(mensajeError(new Error('Elegí al menos un caballo'))).toBe('Elegí al menos un caballo')
+  })
+})
+
+describe('código de soporte (WEB-060)', () => {
+  const id = '0a1b2c3d4e5f60718293a4b5c6d7e8f9'
+
+  it('el toast de un error de la API lleva el id de la respuesta', () => {
+    const toast = vi.fn()
+    mostrarErrorApi(new ApiError(409, 'conflict', 'Ya existe', id), toast)
+    expect(toast).toHaveBeenCalledWith('error', 'Ya existe', id)
+  })
+
+  it('no hay código por el camino Supabase ni si falló la red', () => {
+    expect(codigoSoporte(supa('42501', 'permission denied'))).toBeUndefined()
+    expect(codigoSoporte(new TypeError('Failed to fetch'))).toBeUndefined()
+    expect(codigoSoporte(new ApiError(500, 'internal', 'x'))).toBeUndefined()
+    expect(codigoSoporte(null)).toBeUndefined()
   })
 })

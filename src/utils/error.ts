@@ -107,6 +107,16 @@ function codigoDe(e: unknown): string | undefined {
   return typeof c === 'string' ? c : undefined
 }
 
+/**
+ * Código de soporte de un error de la API (WEB-060): el `X-Request-ID` de la respuesta, con el que
+ * un superadmin encuentra qué pasó. No hay si el request no llegó (red) ni por el camino Supabase:
+ * PostgREST no pasa por la API y no deja traza.
+ */
+export function codigoSoporte(e: unknown): string | undefined {
+  const id = (e as { requestId?: unknown } | null | undefined)?.requestId
+  return typeof id === 'string' && id ? id : undefined
+}
+
 export function destinoError(e: unknown): DestinoError {
   const status = statusDe(e)
   const code = codigoDe(e)
@@ -117,18 +127,23 @@ export function destinoError(e: unknown): DestinoError {
 
 /**
  * Muestra un error con el mismo criterio para los dos caminos y devuelve el mensaje.
- * - 'toast': lo empuja con `toast` (normalmente `pushToast` del toastStore).
+ * - 'toast': lo empuja con `toast` (normalmente `pushToast` del toastStore), con su código de
+ *   soporte si vino de la API.
  * - 'formulario': no lo empuja; el llamador lo pinta en el formulario con el texto devuelto.
  * - 'sesion': no muestra nada (la app ya está volviendo a /login).
  */
 export function mostrarErrorApi(
   e: unknown,
-  toast: (type: 'error', message: string) => void,
+  toast: (type: 'error', message: string, codigo?: string) => void,
   fallback = 'Ocurrió un error. Probá de nuevo.',
 ): { mensaje: string; destino: DestinoError } {
   const destino = destinoError(e)
   const mensaje = destino === 'sesion' ? MENSAJES.sesion : mensajeError(e, fallback)
-  if (destino === 'toast') toast('error', mensaje)
+  if (destino === 'toast') {
+    const codigo = codigoSoporte(e)
+    if (codigo) toast('error', mensaje, codigo)
+    else toast('error', mensaje)
+  }
   return { mensaje, destino }
 }
 

@@ -5,7 +5,8 @@
  * - `usaApi(dominio)` decide, por service, si una operación va por la API o por Supabase.
  *   Vacío o sin VITE_API_URL ⇒ todo sigue por Supabase (estado inicial de producción).
  * - Los errores de la API llegan como `ApiError` con `status`, `code` y `detail`
- *   (formato uniforme del backend: `{"detail": "...", "code": "..."}`).
+ *   (formato uniforme del backend: `{"detail": "...", "code": "..."}`) y el `requestId` de la
+ *   respuesta, que se le muestra al usuario como código de soporte (WEB-060).
  */
 import { getSupabaseClient } from './supabase'
 
@@ -33,13 +34,16 @@ export class ApiError extends Error {
   readonly status: number
   readonly code: string
   readonly detail: string
+  /** `X-Request-ID` de la respuesta (lo genera el servidor): la clave de `/superadmin/trazas/{id}`. */
+  readonly requestId: string | null
 
-  constructor(status: number, code: string, detail: string) {
+  constructor(status: number, code: string, detail: string, requestId: string | null = null) {
     super(detail)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.detail = detail
+    this.requestId = requestId
   }
 }
 
@@ -105,7 +109,7 @@ async function request<T>(metodo: Metodo, path: string, body?: unknown, init?: R
       /* body no JSON */
     }
     if (res.status === 401 && alExpirarSesion) await alExpirarSesion()
-    throw new ApiError(res.status, code, detail)
+    throw new ApiError(res.status, code, detail, res.headers.get('X-Request-ID'))
   }
   if (res.status === 204) return undefined as T
   return (await res.json()) as T

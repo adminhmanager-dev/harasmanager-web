@@ -3,7 +3,7 @@ import { Plus, Trash2, X, Eye, EyeOff } from 'lucide-react'
 import { superAdminService, type UsuarioEmpresa, type NuevoUsuarioPayload } from '../../services/superAdminService'
 import { listarModulos } from '../../services/moduloService'
 import { useToastStore } from '../../store/toastStore'
-import { mensajeError } from '../../utils/error'
+import { codigoSoporte, mensajeError } from '../../utils/error'
 import type { Modulo, ModuloCodigo } from '../../types/modulo'
 import Spinner from '../../components/ui/Spinner'
 
@@ -230,7 +230,7 @@ export default function UsuariosEmpresaTab({ sociedadIdInicial }: Props) {
         const inicial = sociedadIdInicial ?? data[0]?.id ?? ''
         setSociedadId(inicial)
       })
-      .catch((e) => pushToast('error', mensajeError(e, 'No se pudieron cargar las empresas.')))
+      .catch((e) => pushToast('error', mensajeError(e, 'No se pudieron cargar las empresas.'), codigoSoporte(e)))
       // Sin el finally, un error dejaba el tab con el spinner girando para siempre.
       .finally(() => setLoadingEmpresas(false))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -248,7 +248,7 @@ export default function UsuariosEmpresaTab({ sociedadIdInicial }: Props) {
       .then(setUsuarios)
       .catch((e) => {
         setUsuarios([])
-        pushToast('error', mensajeError(e, 'No se pudieron cargar los usuarios.'))
+        pushToast('error', mensajeError(e, 'No se pudieron cargar los usuarios.'), codigoSoporte(e))
       })
       .finally(() => setLoadingUsuarios(false))
   }, [sociedadId]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -259,7 +259,7 @@ export default function UsuariosEmpresaTab({ sociedadIdInicial }: Props) {
     try {
       setUsuarios(await superAdminService.listarUsuariosPorEmpresa(sociedadId))
     } catch (e) {
-      pushToast('error', mensajeError(e, 'No se pudieron recargar los usuarios.'))
+      pushToast('error', mensajeError(e, 'No se pudieron recargar los usuarios.'), codigoSoporte(e))
     } finally {
       setLoadingUsuarios(false)
     }
@@ -272,7 +272,7 @@ export default function UsuariosEmpresaTab({ sociedadIdInicial }: Props) {
       await recargarUsuarios()
       pushToast('success', 'Rol actualizado.')
     } catch (e) {
-      pushToast('error', mensajeError(e, 'No se pudo cambiar el rol.'))
+      pushToast('error', mensajeError(e, 'No se pudo cambiar el rol.'), codigoSoporte(e))
     } finally {
       setMutando(null)
     }
@@ -285,7 +285,7 @@ export default function UsuariosEmpresaTab({ sociedadIdInicial }: Props) {
       await recargarUsuarios()
       pushToast('success', 'Estado actualizado.')
     } catch (e) {
-      pushToast('error', mensajeError(e, 'No se pudo actualizar el estado.'))
+      pushToast('error', mensajeError(e, 'No se pudo actualizar el estado.'), codigoSoporte(e))
     } finally {
       setMutando(null)
     }
@@ -298,7 +298,7 @@ export default function UsuariosEmpresaTab({ sociedadIdInicial }: Props) {
       await recargarUsuarios()
       pushToast('success', 'Acceso actualizado.')
     } catch (e) {
-      pushToast('error', mensajeError(e, 'No se pudo actualizar el acceso.'))
+      pushToast('error', mensajeError(e, 'No se pudo actualizar el acceso.'), codigoSoporte(e))
     } finally {
       setMutando(null)
     }
@@ -312,7 +312,7 @@ export default function UsuariosEmpresaTab({ sociedadIdInicial }: Props) {
       await recargarUsuarios()
       pushToast('success', 'Usuario eliminado.')
     } catch (e) {
-      pushToast('error', mensajeError(e, 'No se pudo eliminar el usuario.'))
+      pushToast('error', mensajeError(e, 'No se pudo eliminar el usuario.'), codigoSoporte(e))
     } finally {
       setMutando(null)
     }

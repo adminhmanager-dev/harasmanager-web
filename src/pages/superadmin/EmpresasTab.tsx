@@ -3,7 +3,7 @@ import { Building2, Footprints, Users, MapPin, ChevronRight, Plus, Trash2, X, Fl
 import { superAdminService, type EmpresaStats } from '../../services/superAdminService'
 import { listarModulos } from '../../services/moduloService'
 import { useToastStore } from '../../store/toastStore'
-import { mensajeError } from '../../utils/error'
+import { codigoSoporte, mensajeError } from '../../utils/error'
 import type { Modulo, ModuloCodigo } from '../../types/modulo'
 import Spinner from '../../components/ui/Spinner'
 
@@ -212,7 +212,7 @@ export default function EmpresasTab({ onGestionarUsuarios }: Props) {
       setEmpresas(emps)
       setCatalogo(mods)
     } catch (e) {
-      pushToast('error', mensajeError(e, 'No se pudieron cargar las empresas.'))
+      pushToast('error', mensajeError(e, 'No se pudieron cargar las empresas.'), codigoSoporte(e))
     } finally {
       setLoading(false)
     }
@@ -227,7 +227,7 @@ export default function EmpresasTab({ onGestionarUsuarios }: Props) {
       await recargar()
       pushToast('success', 'Acceso actualizado.')
     } catch (e) {
-      pushToast('error', mensajeError(e, 'No se pudo actualizar el acceso.'))
+      pushToast('error', mensajeError(e, 'No se pudo actualizar el acceso.'), codigoSoporte(e))
     } finally {
       setToglando(null)
     }
@@ -241,7 +241,7 @@ export default function EmpresasTab({ onGestionarUsuarios }: Props) {
       await recargar()
       pushToast('success', 'Empresa eliminada.')
     } catch (e) {
-      pushToast('error', mensajeError(e, 'No se pudo eliminar la empresa.'))
+      pushToast('error', mensajeError(e, 'No se pudo eliminar la empresa.'), codigoSoporte(e))
     } finally {
       setEliminando(false)
     }
