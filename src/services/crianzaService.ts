@@ -1,6 +1,7 @@
 import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
-import type { Api, ApiBody } from '../types/api'
+import { useAuthStore } from '../store/authStore'
+import type { Api, ApiBody, Schema } from '../types/api'
 import type {
   RegistroClinicoCria,
   NuevoRegistroCriaPayload,
@@ -28,6 +29,16 @@ import type {
 } from '../types/crianza'
 import { ESTADOS_STOCK, plazosDesdeConfiguracion } from '../types/crianza'
 import { traerTodo } from '../utils/paginar'
+import {
+  mapEcografia,
+  mapEmbrion,
+  mapEmbrionConSeguimiento,
+  mapFlushing,
+  mapPadrilloPreferido,
+  mapRecordatorio,
+  mapRegistro,
+  mapTransferencia,
+} from './crianza.mapeo'
 
 /**
  * Embrión + transferencia + ecografías de esa transferencia. El embed de
@@ -52,6 +63,122 @@ const SELECT_EMBRION_SEGUIMIENTO = `
 // =============================================================================
 // Service
 // =============================================================================
+
+// ── Camino API (WEB-023) ─────────────────────────────────────────────────────
+
+const porApi = () => usaApi('cria')
+
+/**
+ * Plazos, acciones y reglas propias. Los endpoints `/vet/*` son solo para `usuario.rol =
+ * 'veterinario'` (sin sociedad activa); la RPC legada también le contesta los defaults a un admin o
+ * a un veterinario de planta, y el store los necesita para abrir el módulo. Ellos siguen por
+ * Supabase hasta que la API abra esa lectura.
+ */
+const configPorApi = () => {
+  const { rol, sociedadActiva } = useAuthStore.getState()
+  return porApi() && rol === 'veterinario' && !sociedadActiva
+}
+
+/** Estas filas son siempre del usuario autenticado: la API no repite el id. */
+const conMiId = <T extends object>(fila: T): T & { veterinario_id: string } => ({
+  ...fila,
+  veterinario_id: useAuthStore.getState().user?.id ?? '',
+})
+
+type EmbrionInApi = Schema<'EmbrionIn'>
+type EstadioApi = EmbrionInApi['estadio']
+
+const animalVet = (c: Schema<'CaballoVetOut'>) => {
+  const marca = c.propietario_nombre || c.empresa_nombre
+  return {
+    id: c.id,
+    nombre: c.nombre,
+    categoria: c.categoria ?? '',
+    rol_reproductivo: c.rol_reproductivo as RolReproductivo,
+    sociedad_id: c.sociedad_id as string,
+    campo: c.campo_nombre ? { nombre: c.campo_nombre } : null,
+    marca: marca ? { nombre: marca } : null,
+  }
+}
+
+/**
+ * `PATCH /cria/registros/{id}` no acepta fecha, animal, días de revisión ni fecha de flushing. Si la
+ * edición los cambió se avisa antes de guardar: ignorarlos daría por bueno un cambio perdido.
+ */
+async function actualizarRegistroApi(id: string, payload: Partial<NuevoRegistroCriaPayload>): Promise<void> {
+  const actual = await api.get<Api<'GET', '/cria/registros/{registro_id}'>>(`/cria/registros/${id}`)
+  const fijos = [
+    ['fecha', 'la fecha'],
+    ['caballo_id', 'el animal'],
+    ['review_dias', 'los días de revisión'],
+    ['fecha_flushing_programada', 'la fecha de flushing'],
+  ] as const
+  const cambiados = fijos
+    .filter(([campo]) => payload[campo] !== undefined && (payload[campo] ?? null) !== (actual[campo] ?? null))
+    .map(([, nombre]) => nombre)
+  if (cambiados.length > 0) {
+    throw new Error(
+      `No se puede cambiar ${cambiados.join(', ')} de un registro ya cargado. Eliminalo y volvé a cargarlo.`,
+    )
+  }
+  const body: ApiBody<'PATCH', '/cria/registros/{registro_id}'> = {
+    ovario_izq: payload.ovario_izq,
+    ovario_der: payload.ovario_der,
+    utero: payload.utero,
+    obs_chips: payload.obs_chips,
+    observaciones: payload.observaciones,
+    padrillo_id: payload.padrillo_id,
+    ov_dias: payload.ov_dias,
+    review_desc: payload.review_desc,
+    motivo: payload.motivo,
+    diagnostico: payload.diagnostico,
+    tratamiento: payload.tratamiento,
+  }
+  await api.patch(`/cria/registros/${id}`, body)
+}
+
+/** Todos los embriones de una carga son de la misma donante (va en la ruta). */
+async function crearEmbrionesApi(payloads: NuevoEmbrionPayload[]): Promise<Embrion[]> {
+  if (payloads.length === 0) return []
+  const donanteId = payloads[0].caballo_donante_id
+  if (payloads.some((p) => p.caballo_donante_id !== donanteId)) {
+    throw new Error('Los embriones de una misma carga tienen que ser de una sola donante.')
+  }
+  const body: ApiBody<'POST', '/caballos/{caballo_id}/cria/embriones'> = {
+    embriones: payloads.map((p): EmbrionInApi => ({
+      flushing_id: p.flushing_id,
+      padrillo_id: p.padrillo_id,
+      estadio: p.estadio as EstadioApi,
+      grado: p.grado,
+      tamanio: p.tamanio,
+      zona_pelucida: p.zona_pelucida,
+      estado: p.estado,
+      fecha_extraccion: p.fecha_extraccion,
+      lugar_almacenamiento: p.lugar_almacenamiento,
+      notas: p.notas,
+    })),
+  }
+  const filas = await api.post<Api<'POST', '/caballos/{caballo_id}/cria/embriones'>>(
+    `/caballos/${donanteId}/cria/embriones`, body,
+  )
+  return filas.map(mapEmbrion)
+}
+
+function crearEcografiaApi(payload: NuevaEcografiaPayload, revisionDias: number | null) {
+  const body: ApiBody<'POST', '/cria/transferencias/{transferencia_id}/ecografias'> = {
+    numero: payload.numero,
+    fecha: payload.fecha,
+    resultado: payload.resultado,
+    ovario_izq: payload.ovario_izq,
+    ovario_der: payload.ovario_der,
+    notas: payload.notas,
+    origen_recordatorio_id: payload.origen_recordatorio_id,
+    revision_dias: revisionDias,
+  }
+  return api.post<Api<'POST', '/cria/transferencias/{transferencia_id}/ecografias'>>(
+    `/cria/transferencias/${payload.transferencia_id}/ecografias`, body,
+  )
+}
 
 /** Camino Supabase de `registrarTransferenciaEmbrionaria` (intacto hasta WEB-050). */
 async function registrarTransferenciaRpc(
@@ -83,6 +210,7 @@ export const crianzaService = {
   // ── Registros clínicos ────────────────────────────────────────────────────
 
   async listarRegistros(sociedadId: string): Promise<RegistroClinicoCria[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/sociedades/{sociedad_id}/cria/registros'>>(`/sociedades/${sociedadId}/cria/registros`)).map(mapRegistro)
     const supabase = getSupabaseClient()
     const data = await traerTodo((desde, hasta) => supabase
       .from('cria_registro_clinico')
@@ -100,6 +228,7 @@ export const crianzaService = {
   },
 
   async listarRegistrosPorCaballo(caballoId: string): Promise<RegistroClinicoCria[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/caballos/{caballo_id}/cria/registros'>>(`/caballos/${caballoId}/cria/registros`)).map(mapRegistro)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_registro_clinico')
@@ -121,6 +250,13 @@ export const crianzaService = {
    * no se agenda Flushing sino Dar PG.
    */
   async huboInseminacionEntre(caballoId: string, desde: string, hasta: string): Promise<boolean> {
+    if (porApi()) {
+      const q = new URLSearchParams({ desde, hasta })
+      const filas = await api.get<Api<'GET', '/caballos/{caballo_id}/cria/inseminaciones'>>(
+        `/caballos/${caballoId}/cria/inseminaciones?${q}`,
+      )
+      return filas.length > 0
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_registro_clinico')
@@ -141,6 +277,32 @@ export const crianzaService = {
     /** Días hasta la «Revisión 1PG» (1..60). Obligatorio si el registro lleva el chip 1PG. */
     diasRevision1PG?: number | null,
   ): Promise<{ registro: RegistroClinicoCria; recordatorios: RecordatorioCria[] }> {
+    if (porApi()) {
+      const body: ApiBody<'POST', '/caballos/{caballo_id}/cria/registros'> = {
+        fecha: payload.fecha,
+        rol_reproductivo: rolReproductivo,
+        ovario_izq: payload.ovario_izq,
+        ovario_der: payload.ovario_der,
+        utero: payload.utero,
+        obs_chips: payload.obs_chips,
+        observaciones: payload.observaciones,
+        padrillo_id: payload.padrillo_id,
+        ov_dias: payload.ov_dias,
+        review_dias: payload.review_dias,
+        review_desc: payload.review_desc,
+        fecha_flushing_programada: payload.fecha_flushing_programada ?? null,
+        motivo: payload.motivo,
+        diagnostico: payload.diagnostico,
+        tratamiento: payload.tratamiento,
+        origen_recordatorio_id: payload.origen_recordatorio_id,
+        ajustes_fin_semana: ajustesFinDeSemana ?? {},
+        dias_revision_1pg: diasRevision1PG ?? null,
+      }
+      const r = await api.post<Api<'POST', '/caballos/{caballo_id}/cria/registros'>>(
+        `/caballos/${payload.caballo_id}/cria/registros`, body,
+      )
+      return { registro: mapRegistro(r.registro), recordatorios: r.recordatorios.map(mapRecordatorio) }
+    }
     const { data, error } = await getSupabaseClient().rpc('registrar_acto_reproductivo', {
       p_caballo_id: payload.caballo_id,
       p_sociedad_id: payload.sociedad_id,
@@ -172,6 +334,7 @@ export const crianzaService = {
     id: string,
     payload: Partial<NuevoRegistroCriaPayload>
   ): Promise<void> {
+    if (porApi()) return actualizarRegistroApi(id, payload)
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('cria_registro_clinico')
@@ -184,6 +347,13 @@ export const crianzaService = {
     id: string, fecha: string, fechaFlushing: string,
     veterinarioId: string, caballoId: string,
   ): Promise<void> {
+    if (porApi()) {
+      const body: ApiBody<'PUT', '/cria/registros/{registro_id}/ovulacion'> = {
+        fecha, fecha_flushing: fechaFlushing, veterinario_id: veterinarioId, caballo_id: caballoId,
+      }
+      await api.put(`/cria/registros/${id}/ovulacion`, body)
+      return
+    }
     const { error } = await getSupabaseClient().rpc('editar_ovulacion', {
       p_registro_id: id, p_fecha: fecha, p_fecha_flushing: fechaFlushing,
       p_veterinario_id: veterinarioId, p_caballo_id: caballoId,
@@ -194,6 +364,7 @@ export const crianzaService = {
   // ── Recordatorios ─────────────────────────────────────────────────────────
 
   async listarRecordatorios(sociedadId: string): Promise<RecordatorioCria[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/sociedades/{sociedad_id}/cria/recordatorios'>>(`/sociedades/${sociedadId}/cria/recordatorios`)).map(mapRecordatorio)
     const supabase = getSupabaseClient()
     // Por páginas: pasado el tope de la API la lista perdía lo más nuevo y el
     // programa semanal mostraba "Sin actividades" de la fecha de corte en adelante.
@@ -208,6 +379,8 @@ export const crianzaService = {
   },
 
   async marcarVencidos(ids: string[]): Promise<void> {
+    // La API devuelve los vencidos al día en cada lectura: no hay nada que persistir desde acá.
+    if (porApi()) return
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('cria_recordatorio')
@@ -221,6 +394,13 @@ export const crianzaService = {
     estado: EstadoRecordatorio,
     cancelMotivo?: string
   ): Promise<void> {
+    if (porApi()) {
+      const body: ApiBody<'PATCH', '/cria/recordatorios/{recordatorio_id}'> = {
+        estado, ...(cancelMotivo ? { cancel_motivo: cancelMotivo } : {}),
+      }
+      await api.patch(`/cria/recordatorios/${id}`, body)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('cria_recordatorio')
@@ -231,6 +411,7 @@ export const crianzaService = {
 
   /** Los recordatorios todavía abiertos de un animal que vencen ese día. */
   async listarRecordatoriosAbiertosDelDia(caballoId: string, fecha: string): Promise<RecordatorioCria[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/caballos/{caballo_id}/cria/recordatorios'>>(`/caballos/${caballoId}/cria/recordatorios?fecha=${fecha}`)).map(mapRecordatorio)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_recordatorio')
@@ -245,6 +426,17 @@ export const crianzaService = {
   /** Marca hechos varios recordatorios de una vez; los ya cerrados no se tocan. */
   async marcarRecordatoriosHechos(ids: string[]): Promise<void> {
     if (ids.length === 0) return
+    if (porApi()) {
+      const { sociedadActiva } = useAuthStore.getState()
+      const body: ApiBody<'POST', '/vet/cria/recordatorios/hechos'> = { ids }
+      await api.post(
+        sociedadActiva
+          ? `/sociedades/${sociedadActiva.id}/cria/recordatorios/hechos`
+          : '/vet/cria/recordatorios/hechos',
+        body,
+      )
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('cria_recordatorio')
@@ -264,6 +456,13 @@ export const crianzaService = {
     motivo: string | null,
     creadoPor: string,
   ): Promise<void> {
+    if (porApi()) {
+      const body: ApiBody<'POST', '/cria/recordatorios/{recordatorio_id}/posponer'> = {
+        nueva_fecha: nuevaFecha, motivo,
+      }
+      await api.post(`/cria/recordatorios/${id}/posponer`, body)
+      return
+    }
     const supabase = getSupabaseClient()
 
     // Leer fecha actual y fecha_original
@@ -302,6 +501,11 @@ export const crianzaService = {
 
   /** Historial de reprogramaciones de un recordatorio, más reciente primero. */
   async listarReprogramaciones(recordatorioId: string): Promise<Reprogramacion[]> {
+    if (porApi()) {
+      return api.get<Api<'GET', '/cria/recordatorios/{recordatorio_id}/reprogramaciones'>>(
+        `/cria/recordatorios/${recordatorioId}/reprogramaciones`,
+      )
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_reprogramacion')
@@ -315,6 +519,7 @@ export const crianzaService = {
   // ── Flushings ─────────────────────────────────────────────────────────────
 
   async listarFlushings(sociedadId: string): Promise<Flushing[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/sociedades/{sociedad_id}/cria/flushings'>>(`/sociedades/${sociedadId}/cria/flushings`)).map(mapFlushing)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_flushing')
@@ -335,6 +540,7 @@ export const crianzaService = {
    * (RPC SECURITY DEFINER). Deja los que cuelgan del flushing recién creado.
    */
   async cerrarRecordatoriosFlushing(caballoId: string, flushingId: string): Promise<void> {
+    if (porApi()) return api.post<void>(`/cria/flushings/${flushingId}/cerrar-ciclo`)
     const { error } = await getSupabaseClient().rpc('cerrar_recordatorios_flushing', {
       p_caballo_id:  caballoId,
       p_flushing_id: flushingId,
@@ -344,6 +550,12 @@ export const crianzaService = {
 
   /** Recordatorios que el trigger de flushing creó (Revisión PG, etc.). */
   async listarRecordatoriosPorFlushing(flushingId: string): Promise<RecordatorioCria[]> {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/cria/flushings/{flushing_id}/recordatorios'>>(
+        `/cria/flushings/${flushingId}/recordatorios`,
+      )
+      return filas.map(mapRecordatorio).filter((r) => r.estado === 'pendiente' || r.estado === 'vencido')
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_recordatorio')
@@ -355,6 +567,21 @@ export const crianzaService = {
   },
 
   async crearFlushing(payload: NuevoFlushingPayload): Promise<Flushing> {
+    if (porApi()) {
+      const body: ApiBody<'POST', '/caballos/{caballo_id}/cria/flushings'> = {
+        fecha: payload.fecha,
+        es_negativo: payload.es_negativo,
+        cantidad: payload.cantidad,
+        padrillo_id: payload.padrillo_id,
+        origen_recordatorio_id: payload.origen_recordatorio_id,
+        pg_given: payload.pg_given,
+        cancelado: payload.cancelado,
+        notas: payload.notas,
+      }
+      return mapFlushing(await api.post<Api<'POST', '/caballos/{caballo_id}/cria/flushings'>>(
+        `/caballos/${payload.caballo_id}/cria/flushings`, body,
+      ))
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_flushing')
@@ -371,6 +598,7 @@ export const crianzaService = {
   },
 
   async crearEmbriones(payloads: NuevoEmbrionPayload[]): Promise<Embrion[]> {
+    if (porApi()) return crearEmbrionesApi(payloads)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('embrion')
@@ -381,6 +609,7 @@ export const crianzaService = {
   },
 
   async listarTodosEmbriones(sociedadId: string): Promise<EmbrionConSeguimiento[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/sociedades/{sociedad_id}/cria/embriones'>>(`/sociedades/${sociedadId}/cria/embriones`)).map(mapEmbrionConSeguimiento)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('embrion')
@@ -392,6 +621,7 @@ export const crianzaService = {
   },
 
   async listarTodosEmbrionesVet(): Promise<EmbrionConSeguimiento[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/vet/cria/embriones'>>(`/vet/cria/embriones`)).map(mapEmbrionConSeguimiento)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('embrion')
@@ -402,6 +632,12 @@ export const crianzaService = {
   },
 
   async listarEmbrionesDisponibles(sociedadId: string, donanteId?: string): Promise<Embrion[]> {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/sociedades/{sociedad_id}/cria/embriones'>>(
+        `/sociedades/${sociedadId}/cria/embriones?solo_stock=true`,
+      )
+      return filas.filter((e) => !donanteId || e.caballo_donante_id === donanteId).map(mapEmbrion)
+    }
     const supabase = getSupabaseClient()
     let q = supabase
       .from('embrion')
@@ -417,6 +653,15 @@ export const crianzaService = {
   },
 
   async actualizarFlushing(id: string, payload: Partial<NuevoFlushingPayload>): Promise<void> {
+    if (porApi()) {
+      // Donante, sociedad, veterinario y recordatorio de origen no se corrigen: la API no los acepta.
+      const { fecha, es_negativo, cantidad, padrillo_id, pg_given, cancelado, notas } = payload
+      const body: ApiBody<'PATCH', '/cria/flushings/{flushing_id}'> = {
+        fecha, es_negativo, cantidad, padrillo_id, pg_given, cancelado, notas,
+      }
+      await api.patch(`/cria/flushings/${id}`, body)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase.from('cria_flushing').update(payload).eq('id', id)
     if (error) throw error
@@ -425,6 +670,7 @@ export const crianzaService = {
   // ── Transferencias ────────────────────────────────────────────────────────
 
   async listarTransferencias(sociedadId: string): Promise<TransferenciaEmbrionaria[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/sociedades/{sociedad_id}/cria/transferencias'>>(`/sociedades/${sociedadId}/cria/transferencias`)).map(mapTransferencia)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_transferencia')
@@ -453,19 +699,22 @@ export const crianzaService = {
   async registrarTransferenciaEmbrionaria(
     payload: RegistrarTransferenciaPayload
   ): Promise<TransferenciaEmbrionaria> {
-    const supabase = getSupabaseClient()
-
-    // WEB-010: con el flag `cria_transferencia` la escritura va por la API (API-040). La
-    // re-lectura con joins sigue por Supabase hasta WEB-023: `TransferenciaOut` trae el
-    // veterinario como un solo texto y la UI muestra el apellido.
+    // `cria` absorbe a `cria_transferencia` (WEB-010): con cualquiera de los dos la escritura va por
+    // la API. La re-lectura con joins solo va por la API si está prendido el dominio entero.
     let ids: { transferencia_id: string }
-    if (usaApi('cria_transferencia')) {
+    if (porApi() || usaApi('cria_transferencia')) {
       const body: ApiBody<'POST', '/cria/transferencias'> = payload
       ids = await api.post<Api<'POST', '/cria/transferencias'>>('/cria/transferencias', body)
     } else {
       ids = await registrarTransferenciaRpc(payload)
     }
+    if (porApi()) {
+      return mapTransferencia(await api.get<Api<'GET', '/cria/transferencias/{transferencia_id}'>>(
+        `/cria/transferencias/${ids.transferencia_id}`,
+      ))
+    }
 
+    const supabase = getSupabaseClient()
     const { data: transferencia, error: errorFetch } = await supabase
       .from('cria_transferencia')
       .select(`
@@ -487,6 +736,14 @@ export const crianzaService = {
     id: string,
     payload: Pick<TransferenciaEmbrionaria, 'cl_calidad' | 'tono_uterino' | 'tono_cervical' | 'clasificacion' | 'notas'>,
   ): Promise<void> {
+    if (porApi()) {
+      const { cl_calidad, tono_uterino, tono_cervical, clasificacion, notas } = payload
+      const body: ApiBody<'PATCH', '/cria/transferencias/{transferencia_id}'> = {
+        cl_calidad, tono_uterino, tono_cervical, clasificacion, notas,
+      }
+      await api.patch(`/cria/transferencias/${id}`, body)
+      return
+    }
     const { error } = await getSupabaseClient().from('cria_transferencia').update(payload).eq('id', id)
     if (error) throw error
   },
@@ -495,6 +752,12 @@ export const crianzaService = {
     id: string,
     payload: Partial<Pick<RecordatorioCria, 'fecha_vto' | 'notas' | 'estado'>>,
   ): Promise<void> {
+    if (porApi()) {
+      const { fecha_vto, notas, estado } = payload
+      const body: ApiBody<'PATCH', '/cria/recordatorios/{recordatorio_id}'> = { fecha_vto, notas, estado }
+      await api.patch(`/cria/recordatorios/${id}`, body)
+      return
+    }
     const { error } = await getSupabaseClient().from('cria_recordatorio').update(payload).eq('id', id)
     if (error) throw error
   },
@@ -507,6 +770,20 @@ export const crianzaService = {
       'fecha_extraccion' | 'lugar_almacenamiento' | 'notas'
     >,
   ): Promise<void> {
+    if (porApi()) {
+      const body: ApiBody<'PATCH', '/cria/embriones/{embrion_id}'> = {
+        estado: payload.estado,
+        estadio: payload.estadio as EstadioApi,
+        grado: payload.grado,
+        tamanio: payload.tamanio,
+        zona_pelucida: payload.zona_pelucida,
+        fecha_extraccion: payload.fecha_extraccion,
+        lugar_almacenamiento: payload.lugar_almacenamiento,
+        notas: payload.notas,
+      }
+      await api.patch(`/cria/embriones/${id}`, body)
+      return
+    }
     const { error } = await getSupabaseClient().from('embrion').update(payload).eq('id', id)
     if (error) throw error
   },
@@ -516,31 +793,37 @@ export const crianzaService = {
   // legible si algo cuelga del registro.
 
   async eliminarRegistro(id: string): Promise<void> {
+    if (porApi()) return api.delete<void>(`/cria/registros/${id}`)
     const { error } = await getSupabaseClient().rpc('eliminar_registro_cria', { p_registro_id: id })
     if (error) throw error
   },
 
   async eliminarTransferencia(id: string): Promise<void> {
+    if (porApi()) return api.delete<void>(`/cria/transferencias/${id}`)
     const { error } = await getSupabaseClient().rpc('eliminar_transferencia_cria', { p_transferencia_id: id })
     if (error) throw error
   },
 
   async eliminarEcografia(id: string): Promise<void> {
+    if (porApi()) return api.delete<void>(`/cria/ecografias/${id}`)
     const { error } = await getSupabaseClient().rpc('eliminar_ecografia_cria', { p_ecografia_id: id })
     if (error) throw error
   },
 
   async eliminarFlushing(id: string): Promise<void> {
+    if (porApi()) return api.delete<void>(`/cria/flushings/${id}`)
     const { error } = await getSupabaseClient().rpc('eliminar_flushing_cria', { p_flushing_id: id })
     if (error) throw error
   },
 
   async eliminarEmbrion(id: string): Promise<void> {
+    if (porApi()) return api.delete<void>(`/cria/embriones/${id}`)
     const { error } = await getSupabaseClient().rpc('eliminar_embrion_cria', { p_embrion_id: id })
     if (error) throw error
   },
 
   async eliminarRecordatorio(id: string): Promise<void> {
+    if (porApi()) return api.delete<void>(`/cria/recordatorios/${id}`)
     const { error } = await getSupabaseClient().rpc('eliminar_recordatorio_cria', { p_recordatorio_id: id })
     if (error) throw error
   },
@@ -548,6 +831,7 @@ export const crianzaService = {
   // ── Métodos sin filtro de sociedad — para veterinarios sin membresía ─────
 
   async listarRegistrosVet(): Promise<RegistroClinicoCria[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/vet/cria/registros'>>(`/vet/cria/registros`)).map(mapRegistro)
     const supabase = getSupabaseClient()
     const data = await traerTodo((desde, hasta) => supabase
       .from('cria_registro_clinico')
@@ -564,6 +848,7 @@ export const crianzaService = {
   },
 
   async listarRecordatoriosVet(): Promise<RecordatorioCria[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/vet/cria/recordatorios'>>(`/vet/cria/recordatorios`)).map(mapRecordatorio)
     const supabase = getSupabaseClient()
     const data = await traerTodo((desde, hasta) => supabase
       .from('cria_recordatorio')
@@ -575,6 +860,7 @@ export const crianzaService = {
   },
 
   async listarFlushingsVet(): Promise<Flushing[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/vet/cria/flushings'>>(`/vet/cria/flushings`)).map(mapFlushing)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_flushing')
@@ -590,6 +876,7 @@ export const crianzaService = {
   },
 
   async listarTransferenciasVet(): Promise<TransferenciaEmbrionaria[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/vet/cria/transferencias'>>(`/vet/cria/transferencias`)).map(mapTransferencia)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_transferencia')
@@ -606,6 +893,7 @@ export const crianzaService = {
   },
 
   async listarAnimalesReproductivosVet() {
+    if (porApi()) return (await api.get<Api<'GET', '/vet/caballos'>>('/vet/caballos')).map(animalVet)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('get_caballos_veterinario')
     if (error) throw error
@@ -627,6 +915,18 @@ export const crianzaService = {
   // ── Animales del módulo (con rol_reproductivo) ───────────────────────────
 
   async listarAnimalesReproductivos(sociedadId: string) {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/sociedades/{sociedad_id}/caballos'>>(
+        `/sociedades/${sociedadId}/caballos`,
+      )
+      return filas.map((c) => ({
+        id: c.id,
+        nombre: c.nombre,
+        categoria: c.categoria ?? '',
+        rol_reproductivo: c.rol_reproductivo as RolReproductivo,
+        campo: c.campo_nombre ? { nombre: c.campo_nombre } : null,
+      }))
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('caballo')
@@ -647,6 +947,7 @@ export const crianzaService = {
   // ── Rol reproductivo en caballo ───────────────────────────────────────────
 
   async listarFlushingsPorCaballo(caballoId: string): Promise<Flushing[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/caballos/{caballo_id}/cria/flushings'>>(`/caballos/${caballoId}/cria/flushings`)).map(mapFlushing)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_flushing')
@@ -663,6 +964,7 @@ export const crianzaService = {
   },
 
   async listarTransferenciasPorCaballo(caballoId: string): Promise<TransferenciaEmbrionaria[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/caballos/{caballo_id}/cria/transferencias'>>(`/caballos/${caballoId}/cria/transferencias`)).map(mapTransferencia)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_transferencia')
@@ -682,6 +984,7 @@ export const crianzaService = {
   // ── Ecografías post-transferencia ────────────────────────────────────────
 
   async listarEcografias(sociedadId: string): Promise<Ecografia[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/sociedades/{sociedad_id}/cria/ecografias'>>(`/sociedades/${sociedadId}/cria/ecografias`)).map(mapEcografia)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_ecografia')
@@ -697,6 +1000,7 @@ export const crianzaService = {
   },
 
   async listarEcografiasVet(): Promise<Ecografia[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/vet/cria/ecografias'>>(`/vet/cria/ecografias`)).map(mapEcografia)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_ecografia')
@@ -721,6 +1025,7 @@ export const crianzaService = {
    * cliente (la policy de UPDATE es `es_admin`).
    */
   async registrarEcografia(payload: NuevaEcografiaPayload): Promise<Ecografia> {
+    if (porApi()) return mapEcografia(await crearEcografiaApi(payload, null))
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_ecografia')
@@ -739,6 +1044,10 @@ export const crianzaService = {
     payload: NuevaEcografiaPayload,
     revisionDias: number | null,
   ): Promise<void> {
+    if (porApi()) {
+      await crearEcografiaApi(payload, revisionDias)
+      return
+    }
     const { error } = await getSupabaseClient().rpc('registrar_resultado_ecografia', {
       p_transferencia_id: payload.transferencia_id,
       p_numero: payload.numero,
@@ -761,6 +1070,14 @@ export const crianzaService = {
     eco: Ecografia,
     payload: Pick<Ecografia, 'fecha' | 'resultado' | 'ovario_izq' | 'ovario_der' | 'notas'>,
   ): Promise<void> {
+    if (porApi()) {
+      const { fecha, resultado, ovario_izq, ovario_der, notas } = payload
+      const body: ApiBody<'PATCH', '/cria/ecografias/{ecografia_id}'> = {
+        fecha, resultado, ovario_izq, ovario_der, notas,
+      }
+      await api.patch(`/cria/ecografias/${eco.id}`, body)
+      return
+    }
     const { error } = await getSupabaseClient().from('cria_ecografia').update(payload).eq('id', eco.id)
     if (error) throw error
   },
@@ -769,6 +1086,11 @@ export const crianzaService = {
     caballoId: string,
     rol: RolReproductivo
   ): Promise<void> {
+    if (porApi()) {
+      const body: ApiBody<'PUT', '/caballos/{caballo_id}/cria/rol'> = { rol_reproductivo: rol }
+      await api.put(`/caballos/${caballoId}/cria/rol`, body)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('caballo')
@@ -785,6 +1107,15 @@ export const crianzaService = {
     creadoPor: string,
     motivo?: string,
   ): Promise<void> {
+    // La API toma el estado anterior de la base y audita en la misma transacción. No sabe borrar
+    // el estado (ninguna pantalla lo hace): `null` sigue por Supabase.
+    if (porApi() && estadoNuevo) {
+      const body: ApiBody<'PUT', '/caballos/{caballo_id}/cria/estado'> = {
+        estado: estadoNuevo, motivo: motivo ?? null,
+      }
+      await api.put(`/caballos/${caballoId}/cria/estado`, body)
+      return
+    }
     const supabase = getSupabaseClient()
 
     // 1. Actualizar la columna en caballo
@@ -814,6 +1145,7 @@ export const crianzaService = {
 
   /** Chips activos del vet autenticado. Para el selector del registro. */
   async listarMisChips(): Promise<CatChipObs[]> {
+    if (configPorApi()) return (await api.get<Api<'GET', '/vet/acciones'>>('/vet/acciones')).map(conMiId)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cat_chip_obs')
@@ -826,6 +1158,9 @@ export const crianzaService = {
 
   /** Todos los chips del vet autenticado, incluidos los sacados (configuración). */
   async listarMisChipsConInactivos(): Promise<CatChipObs[]> {
+    if (configPorApi()) {
+      return (await api.get<Api<'GET', '/vet/acciones'>>('/vet/acciones?incluir_inactivas=true')).map(conMiId)
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cat_chip_obs')
@@ -836,6 +1171,10 @@ export const crianzaService = {
   },
 
   async crearChipObs(payload: NuevoCatChipObsPayload): Promise<CatChipObs> {
+    if (configPorApi()) {
+      const body: ApiBody<'POST', '/vet/acciones'> = { nombre: payload.nombre }
+      return conMiId(await api.post<Api<'POST', '/vet/acciones'>>('/vet/acciones', body))
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cat_chip_obs')
@@ -848,6 +1187,11 @@ export const crianzaService = {
 
   /** Saca o vuelve a poner un chip en la lista del vet (soft, reversible). */
   async actualizarChipObs(id: string, activo: boolean): Promise<void> {
+    if (configPorApi()) {
+      const body: ApiBody<'PATCH', '/vet/acciones/{accion_id}'> = { activo }
+      await api.patch(`/vet/acciones/${id}`, body)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('cat_chip_obs')
@@ -862,6 +1206,7 @@ export const crianzaService = {
   // ── Reglas propias de recordatorios (por veterinario; la RLS filtra por auth.uid()) ──
 
   async listarMisReglas(): Promise<ReglaRecordatorioVet[]> {
+    if (configPorApi()) return (await api.get<Api<'GET', '/vet/cria/reglas'>>('/vet/cria/reglas')).map(conMiId)
     const { data, error } = await getSupabaseClient()
       .from('cria_regla_recordatorio')
       .select('*')
@@ -871,16 +1216,24 @@ export const crianzaService = {
   },
 
   async crearRegla(payload: NuevaReglaRecordatorioPayload): Promise<void> {
+    if (configPorApi()) {
+      const { rol, accion_disparadora, accion_recordatorio, dias } = payload
+      const body: ApiBody<'POST', '/vet/cria/reglas'> = { rol, accion_disparadora, accion_recordatorio, dias }
+      await api.post('/vet/cria/reglas', body)
+      return
+    }
     const { error } = await getSupabaseClient().from('cria_regla_recordatorio').insert(payload)
     if (error) throw error
   },
 
   async eliminarRegla(id: string): Promise<void> {
+    if (configPorApi()) return api.delete<void>(`/vet/cria/reglas/${id}`)
     const { error } = await getSupabaseClient().from('cria_regla_recordatorio').delete().eq('id', id)
     if (error) throw error
   },
 
   async getConfiguracionEfectiva(veterinarioId: string): Promise<ConfiguracionCriaEfectiva> {
+    if (configPorApi()) return api.get<ConfiguracionCriaEfectiva>('/vet/plazos')
     const { data, error } = await getSupabaseClient().rpc('get_configuracion_cria_efectiva', {
       p_veterinario_id: veterinarioId,
     })
@@ -894,6 +1247,24 @@ export const crianzaService = {
 
   /** Guarda los plazos del vet autenticado (crea la fila la primera vez). */
   async guardarMisPlazos(veterinarioId: string, plazos: PlazosVet): Promise<void> {
+    if (configPorApi()) {
+      const body: ApiBody<'PUT', '/vet/plazos'> = {
+        donante_strelin_a_in: plazos.donante_strelin_a_in,
+        donante_in_a_oxi: plazos.donante_in_a_oxi,
+        donante_ov_a_flushing: plazos.donante_ov_a_flushing,
+        donante_ov_sin_in_a_dar_pg: plazos.donante_ov_sin_in_a_dar_pg,
+        donante_pg_a_revision_pg: plazos.donante_pg_a_revision_pg,
+        donante_flushing_a_revision: plazos.donante_flushing_a_revision,
+        donante_flushing_aplica_pg: plazos.donante_flushing_aplica_pg,
+        receptora_pg_a_revision_pg: plazos.receptora_pg_a_revision_pg,
+        receptora_ov_a_dar_pg: plazos.receptora_ov_a_dar_pg,
+        receptora_transf_a_eco1: plazos.receptora_transf_a_eco1,
+        receptora_transf_a_eco2: plazos.receptora_transf_a_eco2,
+        receptora_transf_a_eco3: plazos.receptora_transf_a_eco3,
+      }
+      await api.put('/vet/plazos', body)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('cria_plazo_vet')
@@ -903,6 +1274,7 @@ export const crianzaService = {
 
   /** Embriones de una donante con transferencia y ecografías embebidas. */
   async listarEmbrionesPorDonante(caballoId: string): Promise<EmbrionConSeguimiento[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/caballos/{caballo_id}/cria/embriones'>>(`/caballos/${caballoId}/cria/embriones?como=donante`)).map(mapEmbrionConSeguimiento)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('embrion')
@@ -915,6 +1287,7 @@ export const crianzaService = {
 
   /** Embriones donde el caballo fue el padrillo (semental). */
   async listarEmbrionesPorPadrillo(padrilloId: string): Promise<EmbrionConSeguimiento[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/caballos/{caballo_id}/cria/embriones'>>(`/caballos/${padrilloId}/cria/embriones?como=padrillo`)).map(mapEmbrionConSeguimiento)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('embrion')
@@ -938,6 +1311,16 @@ export const crianzaService = {
     padrilloIds: string[],
   ): Promise<Record<string, string>> {
     if (!donanteId || padrilloIds.length === 0) return {}
+    if (porApi()) {
+      // La API acepta hasta 200 ids por consulta; de a 100 para no estirar la URL.
+      const tandas: string[][] = []
+      for (let i = 0; i < padrilloIds.length; i += 100) tandas.push(padrilloIds.slice(i, i + 100))
+      const filas = await Promise.all(tandas.map((ids) =>
+        api.get<Api<'GET', '/caballos/{caballo_id}/padrillos/familiares'>>(
+          `/caballos/${donanteId}/padrillos/familiares?${new URLSearchParams(ids.map((id) => ['padrillo_id', id]))}`,
+        )))
+      return Object.fromEntries(filas.flat().map((f) => [f.padrillo_id, f.parentesco]))
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('get_padrillos_familiares', {
       p_donante_id:   donanteId,
@@ -954,6 +1337,7 @@ export const crianzaService = {
 
   /** Ranking de una donante, ordenado por prioridad (1 = más recomendado). */
   async listarRankingPadrillos(donanteId: string): Promise<PadrilloPreferido[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/caballos/{caballo_id}/padrillos/ranking'>>(`/caballos/${donanteId}/padrillos/ranking`)).map(mapPadrilloPreferido)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_padrillo_preferido')
@@ -966,6 +1350,7 @@ export const crianzaService = {
 
   /** Rankings de todas las donantes de la sociedad (para el listado de config). */
   async listarRankingsSociedad(sociedadId: string): Promise<PadrilloPreferido[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/sociedades/{sociedad_id}/padrillos/rankings'>>(`/sociedades/${sociedadId}/padrillos/rankings`)).map(mapPadrilloPreferido)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cria_padrillo_preferido')
@@ -982,6 +1367,11 @@ export const crianzaService = {
    * necesita borrar e insertar en una sola transacción.
    */
   async guardarRankingPadrillos(donanteId: string, padrilloIds: string[]): Promise<void> {
+    if (porApi()) {
+      const body: ApiBody<'PUT', '/caballos/{caballo_id}/padrillos/ranking'> = { padrillo_ids: padrilloIds }
+      await api.put(`/caballos/${donanteId}/padrillos/ranking`, body)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase.rpc('guardar_ranking_padrillos', {
       p_donante_id:   donanteId,

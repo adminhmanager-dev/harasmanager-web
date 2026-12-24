@@ -1,4 +1,4 @@
-// WEB-010: registrarTransferenciaEmbrionaria por los dos caminos, decidido por el flag.
+// WEB-010/WEB-023: registrarTransferenciaEmbrionaria por los dos caminos, decidido por el flag.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RegistrarTransferenciaPayload } from '../types/crianza'
 
@@ -77,8 +77,8 @@ describe('crianzaService.registrarTransferenciaEmbrionaria', () => {
     expect(r).toEqual(fila)
   })
 
-  it('flag prendido: POST /cria/transferencias con el mismo payload, sin RPC', async () => {
-    h.usaApi.mockReturnValue(true)
+  it('solo `cria_transferencia`: POST /cria/transferencias con el mismo payload, sin RPC', async () => {
+    h.usaApi.mockImplementation((d) => d === 'cria_transferencia')
     h.post.mockResolvedValue(ids)
 
     const r = await crianzaService.registrarTransferenciaEmbrionaria(payload)
