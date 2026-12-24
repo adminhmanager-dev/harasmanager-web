@@ -25,6 +25,7 @@ import { vetLimiteService, type EstadoLimiteVet } from './services/vetLimiteServ
 const LandingPage            = lazy(() => import('./pages/landing/LandingPage'))
 const LegalPage              = lazy(() => import('./pages/legales/LegalPage'))
 const SuperAdminPage         = lazy(() => import('./pages/superadmin/SuperAdminPage'))
+const TrazaPage              = lazy(() => import('./pages/superadmin/TrazaPage'))
 const DashboardPage          = lazy(() => import('./pages/dashboard/DashboardPage'))
 const CaballosPage           = lazy(() => import('./pages/caballos/CaballosPage'))
 const HistorialPage          = lazy(() => import('./pages/historial/HistorialPage'))
@@ -330,6 +331,7 @@ export default function App() {
 
         <Route element={<RequireSuperAdmin />}>
           <Route path="/superadmin" element={<SuperAdminPage />} />
+          <Route path="/superadmin/trazas/:requestId" element={<TrazaPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

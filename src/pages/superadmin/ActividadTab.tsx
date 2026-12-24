@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { RefreshCw, MailCheck, MailX, Search } from 'lucide-react'
 import { superAdminService, type ActividadUsuario } from '../../services/superAdminService'
 import Spinner from '../../components/ui/Spinner'
@@ -34,6 +35,7 @@ export default function ActividadTab() {
   const [error, setError]     = useState('')
   const [filtro, setFiltro]   = useState<Filtro>('todos')
   const [busqueda, setBusqueda] = useState('')
+  const conAuditoria = superAdminService.conTrazabilidad()
 
   async function cargar() {
     setLoading(true)
@@ -139,6 +141,11 @@ export default function ActividadTab() {
                     {[f.nombre, f.apellido].filter(Boolean).join(' ') || '—'}
                   </div>
                   <div className="text-[11px] text-zinc-500">{f.email}</div>
+                  {conAuditoria && (
+                    <Link to={`/superadmin?tab=auditoria&usuario_id=${f.usuario_id}`} className="text-[11px] text-emerald-400 hover:underline">
+                      Ver auditoría
+                    </Link>
+                  )}
                 </td>
                 <td className="px-4 py-2.5">
                   <span className="text-zinc-400">{f.rol ?? '—'}</span>
@@ -192,13 +199,13 @@ export default function ActividadTab() {
         </table>
       </div>
 
-      <p className="text-[11px] leading-relaxed text-zinc-600">
+      {!conAuditoria && <p className="text-[11px] leading-relaxed text-zinc-600">
         <strong className="text-zinc-500">Sobre "última acción":</strong> el sistema no lleva un log de
         auditoría. Se muestra el registro más reciente que el usuario haya <em>creado</em> (historial
         clínico, planes sanitarios, tags, torneos, ventas, accesos a veterinarios, propiedades y
         movimientos del centro de cría). Alguien que entra, navega y consulta sin cargar nada aparece
         como "sin registros" aunque haya usado la app — para ese caso mirá el último ingreso.
-      </p>
+      </p>}
     </div>
   )
 }

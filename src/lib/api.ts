@@ -82,7 +82,8 @@ export function onSesionExpirada(handler: (() => void | Promise<void>) | null): 
   alExpirarSesion = handler
 }
 
-async function request<T>(metodo: Metodo, path: string, body?: unknown, init?: RequestInit): Promise<T> {
+/** Hace el pedido y devuelve la respuesta cruda; si no es 2xx, tira `ApiError`. */
+async function pedir(metodo: Metodo, path: string, body?: unknown, init?: RequestInit): Promise<Response> {
   if (!BASE_URL) throw new Error('VITE_API_URL no está configurada')
   const token = await tokenActual()
   const headers = new Headers(init?.headers)
@@ -111,6 +112,11 @@ async function request<T>(metodo: Metodo, path: string, body?: unknown, init?: R
     if (res.status === 401 && alExpirarSesion) await alExpirarSesion()
     throw new ApiError(res.status, code, detail, res.headers.get('X-Request-ID'))
   }
+  return res
+}
+
+async function request<T>(metodo: Metodo, path: string, body?: unknown, init?: RequestInit): Promise<T> {
+  const res = await pedir(metodo, path, body, init)
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
 }
@@ -121,6 +127,8 @@ export const api = {
   put: <T>(path: string, body?: unknown, init?: RequestInit) => request<T>('PUT', path, body, init),
   patch: <T>(path: string, body?: unknown, init?: RequestInit) => request<T>('PATCH', path, body, init),
   delete: <T>(path: string, init?: RequestInit) => request<T>('DELETE', path, undefined, init),
+  /** Para respuestas que no son JSON (CSV). Va por acá y no por un link: necesita el token. */
+  archivo: async (path: string): Promise<Blob> => (await pedir('GET', path)).blob(),
 }
 
 /** Solo para tests: permite inyectar la configuración sin tocar import.meta.env. */

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { LogOut, Building2, Users, Mail, Stethoscope, Activity, ChartLine } from 'lucide-react'
+import { LogOut, Building2, Users, Mail, Stethoscope, Activity, ChartLine, ScrollText } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import EmpresasTab from './EmpresasTab'
 import UsuariosEmpresaTab from './UsuariosEmpresaTab'
@@ -8,11 +8,12 @@ import VeterinariosTab from './VeterinariosTab'
 import LeadsTab from './LeadsTab'
 import ActividadTab from './ActividadTab'
 import MetricasTab from './MetricasTab'
+import AuditoriaTab from './AuditoriaTab'
 import { leerTab, SOLO_API, type Tab } from './tabs'
 import { superAdminService } from '../../services/superAdminService'
 
-const ETIQUETAS = { metricas: 'Métricas' } as const
-const ICONOS = { metricas: <ChartLine size={13} /> } as const
+const ETIQUETAS = { metricas: 'Métricas', auditoria: 'Auditoría' } as const
+const ICONOS = { metricas: <ChartLine size={13} />, auditoria: <ScrollText size={13} /> } as const
 
 export default function SuperAdminPage() {
   const { signOut } = useAuth()
@@ -116,6 +117,7 @@ export default function SuperAdminPage() {
         {tab === 'actividad' && <ActividadTab />}
         {tab === 'leads' && <LeadsTab />}
         {tab === 'metricas' && <MetricasTab />}
+        {tab === 'auditoria' && <AuditoriaTab />}
       </main>
     </div>
   )
