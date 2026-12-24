@@ -1,6 +1,30 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import type { Api, ApiBody, Schema } from '../types/api'
 import * as moduloService from './moduloService'
 import type { ModuloCodigo } from '../types/modulo'
+
+// WEB-027: con el flag `superadmin` el panel va por la API (API-062). Activar y desactivar la
+// suscripción de un veterinario sigue por Supabase: todavía no tiene endpoint.
+const porApi = () => usaApi('superadmin')
+
+function aEmpresa(e: Schema<'EmpresaOut'>): EmpresaStats {
+  return {
+    id: e.id,
+    nombre: e.nombre,
+    cantidadCaballos: e.cantidad_caballos,
+    cantidadUsuarios: e.cantidad_usuarios,
+    cantidadCampos: e.cantidad_campos,
+    modulos: e.modulos,
+  }
+}
+
+async function patchMembresia(
+  id: string,
+  cambios: ApiBody<'PATCH', '/superadmin/membresias/{membresia_id}'>,
+): Promise<void> {
+  await api.patch(`/superadmin/membresias/${id}`, cambios)
+}
 
 export interface EmpresaStats {
   id: string
@@ -26,6 +50,7 @@ export interface NuevoUsuarioPayload {
   nombre: string
   apellido: string
   email: string
+  /** Solo si `altaPorInvitacion()` es false: por la API la elige la persona invitada. */
   password: string
   rol: string
   modulos: Partial<Record<ModuloCodigo, boolean>>
@@ -114,6 +139,7 @@ export const superAdminService = {
   // ── Empresas ─────────────────────────────────────────────────────────────────
 
   async listarEmpresas(): Promise<EmpresaStats[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/superadmin/sociedades'>>('/superadmin/sociedades')).map(aEmpresa)
     const supabase = getSupabaseClient()
     const { data: socs, error } = await supabase
       .from('sociedad')
@@ -144,6 +170,10 @@ export const superAdminService = {
   },
 
   async crearEmpresa(nombre: string): Promise<EmpresaStats> {
+    if (porApi()) {
+      const body: ApiBody<'POST', '/superadmin/sociedades'> = { nombre: nombre.trim() }
+      return aEmpresa(await api.post<Api<'POST', '/superadmin/sociedades'>>('/superadmin/sociedades', body))
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('sociedad')
@@ -155,6 +185,10 @@ export const superAdminService = {
   },
 
   async eliminarEmpresa(sociedadId: string): Promise<void> {
+    if (porApi()) {
+      await api.delete(`/superadmin/sociedades/${sociedadId}`)
+      return
+    }
     const supabase = getSupabaseClient()
     // Soft delete: desactivar empresa y sus membresías
     await supabase.from('membresia').update({ activa: false }).eq('sociedad_id', sociedadId)
@@ -165,6 +199,12 @@ export const superAdminService = {
   // ── Usuarios ─────────────────────────────────────────────────────────────────
 
   async listarUsuariosPorEmpresa(sociedadId: string): Promise<UsuarioEmpresa[]> {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/superadmin/sociedades/{sociedad_id}/membresias'>>(
+        `/superadmin/sociedades/${sociedadId}/membresias`,
+      )
+      return filas.map(({ activa, ...m }) => ({ ...m, activo: activa }))
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('membresia')
@@ -198,7 +238,27 @@ export const superAdminService = {
     }))
   },
 
+  /** ¿El alta manda un mail de invitación en vez de fijar una contraseña? */
+  altaPorInvitacion: (): boolean => porApi(),
+
   async crearUsuario(sociedadId: string, payload: NuevoUsuarioPayload): Promise<void> {
+    if (porApi()) {
+      // La API invita por mail (la contraseña la elige la persona) y si el email ya existe solo suma la
+      // membresía. Los módulos van después, uno por uno; reintentar es seguro.
+      const body: ApiBody<'POST', '/sociedades/{sociedad_id}/usuarios'> = {
+        email: payload.email.trim(),
+        rol: payload.rol as Schema<'InvitacionIn'>['rol'],
+        nombre: payload.nombre.trim(),
+        apellido: payload.apellido.trim(),
+      }
+      const { membresia_id } = await api.post<Api<'POST', '/sociedades/{sociedad_id}/usuarios'>>(
+        `/sociedades/${sociedadId}/usuarios`, body,
+      )
+      for (const [codigo, habilitado] of Object.entries(payload.modulos)) {
+        if (habilitado) await moduloService.toggleMembresiaModulo(membresia_id, codigo as ModuloCodigo, true)
+      }
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase.functions.invoke('create-user', {
       body: {
@@ -215,12 +275,17 @@ export const superAdminService = {
   },
 
   async eliminarUsuario(membresiaId: string): Promise<void> {
+    if (porApi()) {
+      await api.delete(`/superadmin/membresias/${membresiaId}`)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase.from('membresia').delete().eq('id', membresiaId)
     if (error) throw error
   },
 
   async cambiarRol(membresiaId: string, nuevoRol: string): Promise<void> {
+    if (porApi()) return patchMembresia(membresiaId, { rol: nuevoRol as Schema<'InvitacionIn'>['rol'] })
     const supabase = getSupabaseClient()
     const { data: catRol, error: rolError } = await supabase
       .from('cat_rol')
@@ -237,6 +302,7 @@ export const superAdminService = {
   },
 
   async toggleActivo(membresiaId: string, valor: boolean): Promise<void> {
+    if (porApi()) return patchMembresia(membresiaId, { activa: valor })
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('membresia')
@@ -259,6 +325,14 @@ export const superAdminService = {
   // módulo igual que con las empresas, pero a nivel de usuario.
 
   async listarVeterinarios(): Promise<VeterinarioAcceso[]> {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/superadmin/veterinarios'>>('/superadmin/veterinarios')
+      return filas.map(({ caballos_propios, suscripcion_estado, ...v }) => ({
+        ...v,
+        caballosPropios: caballos_propios,
+        suscripcionEstado: suscripcion_estado as VeterinarioAcceso['suscripcionEstado'],
+      }))
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('usuario')
@@ -371,6 +445,10 @@ export const superAdminService = {
    * categoría: sobrevive al vet que lo escribió.
    */
   async eliminarVeterinarioDefinitivo(usuarioId: string): Promise<void> {
+    if (porApi()) {
+      await api.delete(`/superadmin/usuarios/${usuarioId}`)
+      return
+    }
     await invocarFuncion('eliminar-usuario', { usuario_id: usuarioId })
   },
 
@@ -382,6 +460,10 @@ export const superAdminService = {
    * La función valida adentro que quien llama sea superadmin.
    */
   async listarActividad(): Promise<ActividadUsuario[]> {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/superadmin/actividad'>>('/superadmin/actividad')
+      return filas.map((a) => ({ ...a, ultima_accion: a.ultima_accion ?? null, ultima_accion_at: a.ultima_accion_at ?? null }))
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('superadmin_actividad_usuarios')
     if (error) throw error
@@ -391,6 +473,7 @@ export const superAdminService = {
   // ── Helpers ───────────────────────────────────────────────────────────────────
 
   async getTodasEmpresas(): Promise<Array<{ id: string; nombre: string }>> {
+    if (porApi()) return (await this.listarEmpresas()).map(({ id, nombre }) => ({ id, nombre }))
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('sociedad')

@@ -1,4 +1,10 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import { useAuthStore } from '../store/authStore'
+import type { Api, ApiBody } from '../types/api'
+
+// WEB-027 (flag `sociedades`). `listarTodasSociedades` y `transferirVet` siguen por Supabase: la API no
+// las tiene porque sus RPC no están en el schema exportado (ver docs/ARQUITECTURA.md del repo api).
 
 export interface SociedadItem {
   id: string
@@ -15,6 +21,10 @@ export interface TransferirPayload {
 
 export const transferEmpresaService = {
   async listarSociedades(excludeId: string): Promise<SociedadItem[]> {
+    if (usaApi('sociedades')) {
+      const visibles = await api.get<Api<'GET', '/sociedades/mias'>>('/sociedades/mias')
+      return visibles.filter((s) => s.id !== excludeId)
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('sociedad')
@@ -34,6 +44,17 @@ export const transferEmpresaService = {
   },
 
   async transferir(payload: TransferirPayload): Promise<void> {
+    if (usaApi('sociedades')) {
+      const origen = useAuthStore.getState().sociedadActiva?.id
+      if (!origen) throw new Error('No hay una sociedad activa.')
+      const body: ApiBody<'POST', '/sociedades/{sociedad_id}/caballos/transferir'> = {
+        caballo_ids: payload.caballoIds,
+        tipo: payload.tipo,
+        sociedad_destino_id: payload.tipo === 'registrada' ? payload.sociedadDestinoId : null,
+      }
+      await api.post(`/sociedades/${origen}/caballos/transferir`, body)
+      return
+    }
     const supabase = getSupabaseClient()
     if (payload.tipo === 'registrada' && payload.sociedadDestinoId) {
       const { error } = await supabase
