@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { LogOut, Building2, Users, Mail, Stethoscope, Activity, ChartLine, ScrollText } from 'lucide-react'
+import { LogOut, Building2, Users, Mail, Stethoscope, Activity, ChartLine, ScrollText, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import EmpresasTab from './EmpresasTab'
 import UsuariosEmpresaTab from './UsuariosEmpresaTab'
@@ -9,11 +9,13 @@ import LeadsTab from './LeadsTab'
 import ActividadTab from './ActividadTab'
 import MetricasTab from './MetricasTab'
 import AuditoriaTab from './AuditoriaTab'
+import SeguridadTab from './SeguridadTab'
+import BannerCritico from './seguridad/BannerCritico'
 import { leerTab, SOLO_API, type Tab } from './tabs'
 import { superAdminService } from '../../services/superAdminService'
 
-const ETIQUETAS = { metricas: 'Métricas', auditoria: 'Auditoría' } as const
-const ICONOS = { metricas: <ChartLine size={13} />, auditoria: <ScrollText size={13} /> } as const
+const ETIQUETAS = { metricas: 'Métricas', auditoria: 'Auditoría', seguridad: 'Seguridad y salud' } as const
+const ICONOS = { metricas: <ChartLine size={13} />, auditoria: <ScrollText size={13} />, seguridad: <ShieldCheck size={13} /> } as const
 
 export default function SuperAdminPage() {
   const { signOut } = useAuth()
@@ -59,6 +61,8 @@ export default function SuperAdminPage() {
           </button>
         </div>
       </header>
+
+      {conApi && <BannerCritico refresco={tab} />}
 
       {/* Tabs */}
       <div className="border-b border-zinc-800 bg-zinc-900">
@@ -118,6 +122,7 @@ export default function SuperAdminPage() {
         {tab === 'leads' && <LeadsTab />}
         {tab === 'metricas' && <MetricasTab />}
         {tab === 'auditoria' && <AuditoriaTab />}
+        {tab === 'seguridad' && <SeguridadTab />}
       </main>
     </div>
   )

@@ -1,6 +1,7 @@
-import type { Schema } from '../../../types/api'
+import type { EventoSeguridad, FiltrosEventos } from '../../../services/seguridadService'
+import { hoyAR, sumarDias } from '../../../utils/fecha'
 
-export type Evento = Schema<'EventoItem'>
+export type Evento = EventoSeguridad
 export type Severidad = Evento['severidad']
 
 export const SEVERIDADES: Record<Severidad, { nombre: string; clase: string }> = {
@@ -71,3 +72,21 @@ export function eventosSobreUmbral(eventos: Evento[]): Map<string, string> {
   }
   return marcados
 }
+
+const CLAVES = ['tipo', 'severidad', 'usuario_id', 'sociedad_id', 'desde', 'hasta'] as const
+export type ClaveFiltro = (typeof CLAVES)[number]
+
+/** Por defecto, los últimos 7 días. */
+export function leerFiltros(p: URLSearchParams, hoy = hoyAR()): FiltrosEventos {
+  const f: Partial<Record<ClaveFiltro, string>> = {}
+  for (const k of CLAVES) {
+    const v = p.get(k)
+    if (v) f[k] = v
+  }
+  f.hasta ??= hoy
+  f.desde ??= sumarDias(f.hasta, -6)
+  return f as FiltrosEventos // valores fuera de los enums los rechaza la API con un 422 legible
+}
+
+/** Los críticos no se resuelven solos: el aviso dura un mes. */
+export const DIAS_AVISO_CRITICO = 30
