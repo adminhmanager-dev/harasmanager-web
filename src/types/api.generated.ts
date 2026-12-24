@@ -690,6 +690,147 @@ export interface paths {
         patch: operations["actualizar_api_v1_campos__campo_id__patch"];
         trace?: never;
     };
+    "/api/v1/sociedades/{sociedad_id}/propietarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Propietarios */
+        get: operations["propietarios_api_v1_sociedades__sociedad_id__propietarios_get"];
+        put?: never;
+        /** Crear Propietario */
+        post: operations["crear_propietario_api_v1_sociedades__sociedad_id__propietarios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sociedades/{sociedad_id}/propietarios/{propietario_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Actualizar Propietario */
+        patch: operations["actualizar_propietario_api_v1_sociedades__sociedad_id__propietarios__propietario_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/caballos/{caballo_id}/propiedad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Propiedad
+         * @description Del más nuevo al más viejo. Solo los propietarios de la sociedad actual del caballo.
+         */
+        get: operations["propiedad_api_v1_caballos__caballo_id__propiedad_get"];
+        put?: never;
+        /**
+         * Registrar Propiedad
+         * @description Solo admin. No edita lo anterior: el último registrado es el propietario actual.
+         */
+        post: operations["registrar_propiedad_api_v1_caballos__caballo_id__propiedad_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sociedades/{sociedad_id}/ventas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ventas
+         * @description Las que hizo y las que le ofrecieron.
+         */
+        get: operations["ventas_api_v1_sociedades__sociedad_id__ventas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/caballos/{caballo_id}/ventas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Crear
+         * @description Solo admin de la vendedora. Queda pendiente y el caballo no se puede volver a vender hasta
+         *     que se ejecute o se cancele.
+         */
+        post: operations["crear_api_v1_caballos__caballo_id__ventas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ventas/{venta_id}/ejecutar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ejecutar
+         * @description Comprador registrado: la acepta un admin de la compradora y el caballo pasa a su sociedad.
+         *     No registrado: la cierra un admin de la vendedora y el caballo queda de baja.
+         */
+        post: operations["ejecutar_api_v1_ventas__venta_id__ejecutar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ventas/{venta_id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar
+         * @description Un admin de cualquiera de las dos sociedades. Libera el caballo.
+         */
+        post: operations["cancelar_api_v1_ventas__venta_id__cancelar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/caballos/{caballo_id}/historial": {
         parameters: {
             query?: never;
@@ -2580,6 +2721,206 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/superadmin/auditoria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar
+         * @description Del más nuevo al más viejo, sin contenido. Sin `tabla`, `registro_id` ni `request_id`,
+         *     `desde` y `hasta` son obligatorios (hasta 90 días).
+         */
+        get: operations["listar_api_v1_superadmin_auditoria_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/superadmin/auditoria/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Exportar
+         * @description CSV. Con `incluir_datos`, una línea por campo, máximo 1000 registros y `motivo`. Una por
+         *     minuto.
+         */
+        get: operations["exportar_api_v1_superadmin_auditoria_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/superadmin/auditoria/verificar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verificar
+         * @description Recalcula el sello de cada día (hasta 31). Una por minuto.
+         */
+        post: operations["verificar_api_v1_superadmin_auditoria_verificar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/superadmin/auditoria/registro/{tabla}/{registro_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Linea De Tiempo
+         * @description Todo lo que le pasó a un registro, sin contenido.
+         */
+        get: operations["linea_de_tiempo_api_v1_superadmin_auditoria_registro__tabla___registro_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/superadmin/auditoria/{auditoria_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Detalle
+         * @description Antes y después, campo a campo. Pide `motivo` (10 caracteres o más) y queda registrado.
+         */
+        get: operations["detalle_api_v1_superadmin_auditoria__auditoria_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/superadmin/trazas/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Traza
+         * @description Todo lo que dejó un pedido: cambios, eventos y jobs. Es el código de soporte del front.
+         */
+        get: operations["traza_api_v1_superadmin_trazas__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/superadmin/eventos-seguridad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Eventos */
+        get: operations["eventos_api_v1_superadmin_eventos_seguridad_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/superadmin/metricas/catalogo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catalogo
+         * @description Qué mide cada métrica: el panel muestra esta definición al lado del número.
+         */
+        get: operations["catalogo_api_v1_superadmin_metricas_catalogo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/superadmin/metricas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Metricas
+         * @description Series por día, semana (lunes a domingo) o mes, en hora de Argentina. `completo` es falso si
+         *     falta algún día o si el rango incluye hoy.
+         */
+        get: operations["metricas_api_v1_superadmin_metricas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/superadmin/salud": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Salud
+         * @description Jobs, sello e integridad de la auditoría, errores y latencia de la última hora, versión.
+         */
+        get: operations["salud_api_v1_superadmin_salud_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vet/estado-limite": {
         parameters: {
             query?: never;
@@ -2774,6 +3115,27 @@ export interface paths {
         patch: operations["actualizar_lead_api_v1_superadmin_leads__lead_id__patch"];
         trace?: never;
     };
+    "/api/v1/jobs/{nombre}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correr Job
+         * @description Corre el job `nombre`. 401 sin `X-Jobs-Secret` válido, 404 si no existe, 409 si ya hay
+         *     una corrida del mismo job en curso.
+         */
+        post: operations["correr_job_api_v1_jobs__nombre__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2871,8 +3233,8 @@ export interface components {
         };
         /**
          * ActividadOut
-         * @description `ultima_accion`: tabla de la última fila que creó el usuario (no es auditoría: quien solo
-         *     consulta queda en null). ADR-014.
+         * @description `ultima_accion`: lo último que escribió el usuario según `auditoria` (quien solo consulta
+         *     queda en null). ADR-015.
          */
         ActividadOut: {
             /**
@@ -3009,6 +3371,97 @@ export interface components {
         AsignarCampoIn: {
             /** Campo Id */
             campo_id: string | null;
+        };
+        /** AuditoriaDetalle */
+        AuditoriaDetalle: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Tabla */
+            tabla: string;
+            /** Registro Id */
+            registro_id: string | null;
+            /** Operacion */
+            operacion: string;
+            /** Campos */
+            campos: string[] | null;
+            /** Usuario Id */
+            usuario_id: string | null;
+            /** Usuario Email */
+            usuario_email: string | null;
+            /** Sociedad Id */
+            sociedad_id: string | null;
+            /** Origen */
+            origen: string | null;
+            /** Job */
+            job: string | null;
+            /** Sin Rls */
+            sin_rls: string | null;
+            /** Request Id */
+            request_id: string | null;
+            /** Rol Db */
+            rol_db: string | null;
+            /** Login Db */
+            login_db: string | null;
+            /** Insertado At */
+            insertado_at: string | null;
+            /** Cambios */
+            cambios: components["schemas"]["CambioCampo"][];
+        };
+        /**
+         * AuditoriaItem
+         * @description Forma del listado: sin contenido. Lo que cambió, en claro, solo en el detalle.
+         */
+        AuditoriaItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Tabla */
+            tabla: string;
+            /** Registro Id */
+            registro_id: string | null;
+            /** Operacion */
+            operacion: string;
+            /** Campos */
+            campos: string[] | null;
+            /** Usuario Id */
+            usuario_id: string | null;
+            /** Usuario Email */
+            usuario_email: string | null;
+            /** Sociedad Id */
+            sociedad_id: string | null;
+            /** Origen */
+            origen: string | null;
+            /** Job */
+            job: string | null;
+            /** Sin Rls */
+            sin_rls: string | null;
+            /** Request Id */
+            request_id: string | null;
+        };
+        /** AuditoriaPagina */
+        AuditoriaPagina: {
+            /** Items */
+            items: components["schemas"]["AuditoriaItem"][];
+            /**
+             * Siguiente
+             * @description Cursor para la página siguiente; null si no hay
+             */
+            siguiente: string | null;
         };
         /** CaballoAlertaOut */
         CaballoAlertaOut: {
@@ -3403,6 +3856,17 @@ export interface components {
         CaballosIn: {
             /** Caballo Ids */
             caballo_ids: string[];
+        };
+        /** CambioCampo */
+        CambioCampo: {
+            /** Campo */
+            campo: string;
+            /** Antes */
+            antes: unknown;
+            /** Despues */
+            despues: unknown;
+            /** Cambio */
+            cambio: boolean;
         };
         /**
          * CambiosMasivos
@@ -4125,6 +4589,55 @@ export interface components {
             /** Debe Regularizar */
             debe_regularizar: boolean;
         };
+        /** EventoItem */
+        EventoItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Tipo */
+            tipo: string;
+            /**
+             * Severidad
+             * @enum {string}
+             */
+            severidad: "baja" | "media" | "alta" | "critica";
+            /** Usuario Id */
+            usuario_id: string | null;
+            /** Usuario Email */
+            usuario_email: string | null;
+            /** Sociedad Id */
+            sociedad_id: string | null;
+            /** Request Id */
+            request_id: string | null;
+            /** Metodo */
+            metodo: string | null;
+            /** Ruta */
+            ruta: string | null;
+            /** Status */
+            status: number | null;
+            /** Ip Prefijo */
+            ip_prefijo: string | null;
+            /** Repeticiones */
+            repeticiones: number;
+            /** Detalle */
+            detalle: {
+                [key: string]: unknown;
+            };
+        };
+        /** EventoPagina */
+        EventoPagina: {
+            /** Items */
+            items: components["schemas"]["EventoItem"][];
+            /** Siguiente */
+            siguiente: string | null;
+        };
         /**
          * FlushingIn
          * @description `NuevoFlushingPayload` del front. Sin `veterinario_id` ni `sociedad_id`: el vet es el del
@@ -4340,6 +4853,49 @@ export interface components {
             /** Observaciones */
             observaciones?: string | null;
         };
+        /** JobItem */
+        JobItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job */
+            job: string;
+            /**
+             * Inicio
+             * Format: date-time
+             */
+            inicio: string;
+            /**
+             * Fin
+             * Format: date-time
+             */
+            fin: string;
+            /** Estado */
+            estado: string;
+            /** Filas Afectadas */
+            filas_afectadas: number | null;
+            /** Resultado */
+            resultado: {
+                [key: string]: number;
+            };
+            /** Error Clase */
+            error_clase: string | null;
+            /** Error Sqlstate */
+            error_sqlstate: string | null;
+        };
+        /** JobRunOut */
+        JobRunOut: {
+            /** Job */
+            job: string;
+            /** Resultado */
+            resultado: {
+                [key: string]: unknown;
+            };
+            /** Duracion Ms */
+            duracion_ms: number;
+        };
         /** JugadorIn */
         JugadorIn: {
             /** Nombre */
@@ -4479,6 +5035,30 @@ export interface components {
             /** Caballo Ids */
             caballo_ids: string[];
         };
+        /**
+         * MeOut
+         * @description El usuario y sus membresías activas, de la más vieja a la más nueva: lo que el front necesita
+         *     para arrancar en un solo pedido (WEB-030). Vacío para vets y superadmins sin membresía.
+         */
+        MeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Nombre */
+            nombre: string;
+            /** Apellido */
+            apellido: string;
+            /** Rol */
+            rol: string | null;
+            /** Activo */
+            activo: boolean;
+            /** Membresias */
+            membresias: components["schemas"]["MembresiaPropiaOut"][];
+        };
         /** MedicamentoIn */
         MedicamentoIn: {
             /** Medicamento */
@@ -4539,6 +5119,106 @@ export interface components {
             rol?: ("admin" | "veterinario" | "piloto" | "jugador" | "peticero") | null;
             /** Activa */
             activa?: boolean | null;
+        };
+        /** MembresiaPropiaOut */
+        MembresiaPropiaOut: {
+            /**
+             * Sociedad Id
+             * Format: uuid
+             */
+            sociedad_id: string;
+            /** Sociedad Nombre */
+            sociedad_nombre: string;
+            /** Sociedad Activa */
+            sociedad_activa: boolean;
+            /** Rol */
+            rol: string;
+        };
+        /** MetricaDef */
+        MetricaDef: {
+            /** Id */
+            id: string;
+            /** Nombre */
+            nombre: string;
+            /** Definicion */
+            definicion: string;
+            /**
+             * Grupo
+             * @enum {string}
+             */
+            grupo: "uso" | "negocio" | "operacion";
+            /** Unidad */
+            unidad: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "flujo" | "stock" | "distintos" | "derivada";
+            /** Fuente */
+            fuente: string;
+            /** Version */
+            version: number;
+            /** Dimensiones */
+            dimensiones: string[];
+            /** Solo Trafico Api */
+            solo_trafico_api: boolean;
+            /** Usa Auditoria */
+            usa_auditoria: boolean;
+            /**
+             * Pendiente
+             * @description Ticket que le da la fuente; null si ya se calcula
+             */
+            pendiente: string | null;
+        };
+        /** MetricaSerie */
+        MetricaSerie: {
+            /** Id */
+            id: string;
+            /** Tipo */
+            tipo: string;
+            /** Unidad */
+            unidad: string;
+            /** Version */
+            version: number;
+            /** Version Mezclada */
+            version_mezclada: boolean;
+            /** Completo */
+            completo: boolean;
+            /** Calculado At */
+            calculado_at: string | null;
+            /** Solo Trafico Api */
+            solo_trafico_api: boolean;
+            /**
+             * Cobertura Auditoria
+             * @description % de tablas auditadas, si la métrica sale de la auditoría
+             */
+            cobertura_auditoria: number | null;
+            /** Series */
+            series: components["schemas"]["Serie"][];
+        };
+        /** MetricasOut */
+        MetricasOut: {
+            /**
+             * Desde
+             * Format: date
+             */
+            desde: string;
+            /**
+             * Hasta
+             * Format: date
+             */
+            hasta: string;
+            /**
+             * Granularidad
+             * @enum {string}
+             */
+            granularidad: "dia" | "semana" | "mes";
+            /** Calculado At */
+            calculado_at: string | null;
+            /** Completo */
+            completo: boolean;
+            /** Metricas */
+            metricas: components["schemas"]["MetricaSerie"][];
         };
         /**
          * MiembroOut
@@ -4812,6 +5492,115 @@ export interface components {
             prenada: boolean;
             /** Fecha Prenez */
             fecha_prenez?: string | null;
+        };
+        /** PropiedadIn */
+        PropiedadIn: {
+            /**
+             * Propietario Id
+             * Format: uuid
+             */
+            propietario_id: string;
+            /**
+             * Fecha Inicio
+             * Format: date
+             */
+            fecha_inicio: string;
+            /** Observaciones */
+            observaciones?: string | null;
+        };
+        /** PropiedadOut */
+        PropiedadOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Propietario Id
+             * Format: uuid
+             */
+            propietario_id: string;
+            /** Propietario Nombre */
+            propietario_nombre: string;
+            /**
+             * Fecha Inicio
+             * Format: date
+             */
+            fecha_inicio: string;
+            /** Fecha Fin */
+            fecha_fin: string | null;
+            /** Observaciones */
+            observaciones: string | null;
+            /**
+             * Actual
+             * @description El último registrado, sin fecha de fin
+             */
+            actual: boolean;
+        };
+        /** PropietarioIn */
+        PropietarioIn: {
+            /** Nombre */
+            nombre: string;
+            /** Documento */
+            documento?: string | null;
+            /** Telefono */
+            telefono?: string | null;
+            /** Email */
+            email?: string | null;
+        };
+        /** PropietarioOut */
+        PropietarioOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nombre */
+            nombre: string;
+            /** Documento */
+            documento: string | null;
+            /** Telefono */
+            telefono: string | null;
+            /** Email */
+            email: string | null;
+            /**
+             * Sociedad Id
+             * Format: uuid
+             */
+            sociedad_id: string;
+        };
+        /** PropietarioPatch */
+        PropietarioPatch: {
+            /** Nombre */
+            nombre?: string | null;
+            /** Documento */
+            documento?: string | null;
+            /** Telefono */
+            telefono?: string | null;
+            /** Email */
+            email?: string | null;
+        };
+        /** Punto */
+        Punto: {
+            /**
+             * Periodo
+             * Format: date
+             * @description Primer día del período (lunes o día 1)
+             */
+            periodo: string;
+            /**
+             * Valor
+             * @description null: no hay dato para el período
+             */
+            valor: number | null;
+            /** Completo */
+            completo: boolean;
+            /**
+             * Fuera De Escala
+             * @description Latencia: el percentil supera los 10 segundos
+             * @default false
+             */
+            fuera_de_escala: boolean;
         };
         /**
          * RankingIn
@@ -5177,6 +5966,76 @@ export interface components {
         RolIn: {
             /** Rol Reproductivo */
             rol_reproductivo: ("Donante" | "Receptora") | null;
+        };
+        /** SaludJob */
+        SaludJob: {
+            /** Job */
+            job: string;
+            /** Ultima Corrida */
+            ultima_corrida: string | null;
+            /** Duracion Ms */
+            duracion_ms: number | null;
+            /**
+             * Estado
+             * @description null: nunca corrió
+             */
+            estado: string | null;
+            /** Filas Afectadas */
+            filas_afectadas: number | null;
+            /** Fallidas 7D */
+            fallidas_7d: number;
+        };
+        /** SaludOut */
+        SaludOut: {
+            /** Ok */
+            ok: boolean;
+            /** Jobs */
+            jobs: components["schemas"]["SaludJob"][];
+            sello: components["schemas"]["SaludSello"];
+            /** Triggers Faltantes */
+            triggers_faltantes: string[];
+            /** Cobertura Auditoria */
+            cobertura_auditoria: number;
+            ultima_hora: components["schemas"]["SaludRequests"];
+            /** Version */
+            version: string | null;
+            /** Revision Alembic */
+            revision_alembic: string | null;
+        };
+        /** SaludRequests */
+        SaludRequests: {
+            /** Requests */
+            requests: number;
+            /** Tasa 5Xx */
+            tasa_5xx: number | null;
+            /** P95 Ms */
+            p95_ms: number | null;
+            /** P95 Fuera De Escala */
+            p95_fuera_de_escala: boolean;
+        };
+        /** SaludSello */
+        SaludSello: {
+            /** Ultimo Dia */
+            ultimo_dia: string | null;
+            /** Al Dia */
+            al_dia: boolean;
+            /** Ultima Verificacion */
+            ultima_verificacion: string | null;
+            /**
+             * Dias Con Problemas
+             * @description null: nunca se verificó
+             */
+            dias_con_problemas: number | null;
+        };
+        /** Serie */
+        Serie: {
+            /**
+             * Valor Dimension
+             * @description null: el total
+             */
+            valor_dimension: string | null;
+            /** Puntos */
+            puntos: components["schemas"]["Punto"][];
         };
         /** SinAccesoIn */
         SinAccesoIn: {
@@ -5668,6 +6527,22 @@ export interface components {
             /** Ecografias */
             ecografias: components["schemas"]["EcografiaResumen"][];
         };
+        /** TrazaOut */
+        TrazaOut: {
+            /** Request Id */
+            request_id: string;
+            /** Auditoria */
+            auditoria: components["schemas"]["AuditoriaItem"][];
+            /** Eventos */
+            eventos: components["schemas"]["EventoItem"][];
+            /** Jobs */
+            jobs: components["schemas"]["JobItem"][];
+            /**
+             * Truncado
+             * @description Hay más filas de auditoría que las devueltas
+             */
+            truncado: boolean;
+        };
         /**
          * UsuarioEncontradoOut
          * @description Una fila de `buscar_usuario_por_email`.
@@ -5685,24 +6560,6 @@ export interface components {
             /** Email */
             email: string;
         };
-        /** UsuarioOut */
-        UsuarioOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Email */
-            email: string;
-            /** Nombre */
-            nombre: string;
-            /** Apellido */
-            apellido: string;
-            /** Rol */
-            rol: string | null;
-            /** Activo */
-            activo: boolean;
-        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -5715,6 +6572,124 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VentaIn */
+        VentaIn: {
+            /**
+             * Tipo Comprador
+             * @enum {string}
+             */
+            tipo_comprador: "registrado" | "no_registrado";
+            /** Sociedad Compradora Id */
+            sociedad_compradora_id?: string | null;
+            /** Comprador Nombre */
+            comprador_nombre?: string | null;
+            /** Comprador Contacto */
+            comprador_contacto?: string | null;
+            /**
+             * Fecha Operacion
+             * Format: date
+             */
+            fecha_operacion: string;
+            /**
+             * Fecha Vencimiento
+             * Format: date
+             */
+            fecha_vencimiento: string;
+            /** Precio Venta */
+            precio_venta?: number | string | null;
+            /**
+             * Moneda
+             * @default USD
+             */
+            moneda: string;
+            /** Notas */
+            notas?: string | null;
+        };
+        /** VentaOut */
+        VentaOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Caballo Id
+             * Format: uuid
+             */
+            caballo_id: string;
+            /** Caballo Nombre */
+            caballo_nombre: string;
+            /** Caballo Categoria */
+            caballo_categoria: string | null;
+            /** Padre Nombre */
+            padre_nombre: string | null;
+            /** Madre Nombre */
+            madre_nombre: string | null;
+            /**
+             * Sociedad Vendedora Id
+             * Format: uuid
+             */
+            sociedad_vendedora_id: string;
+            /** Tipo Comprador */
+            tipo_comprador: string;
+            /** Sociedad Compradora Id */
+            sociedad_compradora_id: string | null;
+            /** Comprador Nombre */
+            comprador_nombre: string | null;
+            /** Comprador Contacto */
+            comprador_contacto: string | null;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "pendiente" | "aceptada" | "cancelada" | "expirada";
+            /**
+             * Fecha Operacion
+             * Format: date
+             */
+            fecha_operacion: string;
+            /**
+             * Fecha Vencimiento
+             * Format: date
+             */
+            fecha_vencimiento: string;
+            /** Precio Venta */
+            precio_venta: string | null;
+            /** Moneda */
+            moneda: string | null;
+            /** Notas */
+            notas: string | null;
+            /** Created At */
+            created_at: string | null;
+        };
+        /** VerificacionDia */
+        VerificacionDia: {
+            /**
+             * Dia
+             * Format: date
+             */
+            dia: string;
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "ok" | "tardias" | "faltante" | "alterado";
+            /** Tardias */
+            tardias: number;
+        };
+        /** VerificarIn */
+        VerificarIn: {
+            /**
+             * Desde
+             * Format: date
+             */
+            desde: string;
+            /**
+             * Hasta
+             * Format: date
+             */
+            hasta: string;
         };
         /** VetResumen */
         VetResumen: {
@@ -5808,7 +6783,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UsuarioOut"];
+                    "application/json": components["schemas"]["MeOut"];
                 };
             };
             /** @description Validation Error */
@@ -7329,6 +8304,320 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propietarios_api_v1_sociedades__sociedad_id__propietarios_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sociedad_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropietarioOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crear_propietario_api_v1_sociedades__sociedad_id__propietarios_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sociedad_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropietarioIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropietarioOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    actualizar_propietario_api_v1_sociedades__sociedad_id__propietarios__propietario_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                propietario_id: string;
+                sociedad_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropietarioPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropietarioOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propiedad_api_v1_caballos__caballo_id__propiedad_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                caballo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropiedadOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    registrar_propiedad_api_v1_caballos__caballo_id__propiedad_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                caballo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropiedadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropiedadOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ventas_api_v1_sociedades__sociedad_id__ventas_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sociedad_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VentaOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    crear_api_v1_caballos__caballo_id__ventas_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                caballo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VentaIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VentaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ejecutar_api_v1_ventas__venta_id__ejecutar_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                venta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VentaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancelar_api_v1_ventas__venta_id__cancelar_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                venta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VentaOut"];
                 };
             };
             /** @description Validation Error */
@@ -11756,6 +13045,373 @@ export interface operations {
             };
         };
     };
+    listar_api_v1_superadmin_auditoria_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+                tabla?: ("acceso_vet" | "acceso_vet_sociedad" | "alerta" | "alerta_caballo" | "caballo" | "caballo_tag" | "campo" | "cat_chip_obs" | "cat_modulo" | "cat_tag" | "cat_trabajo_sanitario" | "cria_ecografia" | "cria_estado_transicion" | "cria_evento_reproductivo" | "cria_flushing" | "cria_padrillo_preferido" | "cria_parametro" | "cria_plazo_vet" | "cria_recordatorio" | "cria_registro_clinico" | "cria_regla_recordatorio" | "cria_reprogramacion" | "cria_seguimiento_gestacion" | "cria_transferencia" | "embrion" | "historial_clinico" | "historial_medicamento" | "historial_parte_afectada" | "lead" | "membresia" | "membresia_modulo" | "pago_veterinario" | "plan_suscripcion_vet" | "propiedad" | "propietario" | "sociedad" | "sociedad_modulo" | "suscripcion_veterinario" | "terminos_aceptacion" | "terminos_condiciones" | "torneo" | "torneo_asignacion" | "torneo_jugador" | "trabajo_sanitario" | "trabajo_sanitario_caballo" | "usuario" | "usuario_modulo" | "venta_caballo") | null;
+                registro_id?: string | null;
+                operacion?: ("INSERT" | "UPDATE" | "DELETE") | null;
+                usuario_id?: string | null;
+                sociedad_id?: string | null;
+                origen?: ("api" | "job" | "sistema_api" | "supabase" | "sistema") | null;
+                request_id?: string | null;
+                desde?: string | null;
+                hasta?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditoriaPagina"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exportar_api_v1_superadmin_auditoria_export_get: {
+        parameters: {
+            query?: {
+                limit?: number | null;
+                incluir_datos?: boolean;
+                /** @description Por qué se miran estos datos. Queda registrado */
+                motivo?: string | null;
+                tabla?: ("acceso_vet" | "acceso_vet_sociedad" | "alerta" | "alerta_caballo" | "caballo" | "caballo_tag" | "campo" | "cat_chip_obs" | "cat_modulo" | "cat_tag" | "cat_trabajo_sanitario" | "cria_ecografia" | "cria_estado_transicion" | "cria_evento_reproductivo" | "cria_flushing" | "cria_padrillo_preferido" | "cria_parametro" | "cria_plazo_vet" | "cria_recordatorio" | "cria_registro_clinico" | "cria_regla_recordatorio" | "cria_reprogramacion" | "cria_seguimiento_gestacion" | "cria_transferencia" | "embrion" | "historial_clinico" | "historial_medicamento" | "historial_parte_afectada" | "lead" | "membresia" | "membresia_modulo" | "pago_veterinario" | "plan_suscripcion_vet" | "propiedad" | "propietario" | "sociedad" | "sociedad_modulo" | "suscripcion_veterinario" | "terminos_aceptacion" | "terminos_condiciones" | "torneo" | "torneo_asignacion" | "torneo_jugador" | "trabajo_sanitario" | "trabajo_sanitario_caballo" | "usuario" | "usuario_modulo" | "venta_caballo") | null;
+                registro_id?: string | null;
+                operacion?: ("INSERT" | "UPDATE" | "DELETE") | null;
+                usuario_id?: string | null;
+                sociedad_id?: string | null;
+                origen?: ("api" | "job" | "sistema_api" | "supabase" | "sistema") | null;
+                request_id?: string | null;
+                desde?: string | null;
+                hasta?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verificar_api_v1_superadmin_auditoria_verificar_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerificarIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificacionDia"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    linea_de_tiempo_api_v1_superadmin_auditoria_registro__tabla___registro_id__get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                tabla: "acceso_vet" | "acceso_vet_sociedad" | "alerta" | "alerta_caballo" | "caballo" | "caballo_tag" | "campo" | "cat_chip_obs" | "cat_modulo" | "cat_tag" | "cat_trabajo_sanitario" | "cria_ecografia" | "cria_estado_transicion" | "cria_evento_reproductivo" | "cria_flushing" | "cria_padrillo_preferido" | "cria_parametro" | "cria_plazo_vet" | "cria_recordatorio" | "cria_registro_clinico" | "cria_regla_recordatorio" | "cria_reprogramacion" | "cria_seguimiento_gestacion" | "cria_transferencia" | "embrion" | "historial_clinico" | "historial_medicamento" | "historial_parte_afectada" | "lead" | "membresia" | "membresia_modulo" | "pago_veterinario" | "plan_suscripcion_vet" | "propiedad" | "propietario" | "sociedad" | "sociedad_modulo" | "suscripcion_veterinario" | "terminos_aceptacion" | "terminos_condiciones" | "torneo" | "torneo_asignacion" | "torneo_jugador" | "trabajo_sanitario" | "trabajo_sanitario_caballo" | "usuario" | "usuario_modulo" | "venta_caballo";
+                registro_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditoriaPagina"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detalle_api_v1_superadmin_auditoria__auditoria_id__get: {
+        parameters: {
+            query?: {
+                /** @description Por qué se miran estos datos. Queda registrado */
+                motivo?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                auditoria_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditoriaDetalle"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    traza_api_v1_superadmin_trazas__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrazaOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    eventos_api_v1_superadmin_eventos_seguridad_get: {
+        parameters: {
+            query?: {
+                tipo?: ("acceso_denegado" | "accion_superadmin" | "auditoria_alterada" | "email_cambiado" | "export_auditoria" | "fuera_de_sociedad" | "lectura_auditoria" | "modulo_cambiado" | "rate_limit" | "rol_cambiado" | "sin_rls" | "token_invalido" | "usuario_eliminado") | null;
+                severidad?: ("baja" | "media" | "alta" | "critica") | null;
+                usuario_id?: string | null;
+                sociedad_id?: string | null;
+                desde?: string | null;
+                hasta?: string | null;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventoPagina"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    catalogo_api_v1_superadmin_metricas_catalogo_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricaDef"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    metricas_api_v1_superadmin_metricas_get: {
+        parameters: {
+            query: {
+                ids: string[];
+                desde: string;
+                hasta: string;
+                granularidad?: "dia" | "semana" | "mes";
+                dimension?: string | null;
+                sociedad_id?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricasOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    salud_api_v1_superadmin_salud_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaludOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     estado_limite_api_v1_vet_estado_limite_get: {
         parameters: {
             query?: never;
@@ -12104,6 +13760,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correr_job_api_v1_jobs__nombre__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-jobs-secret"?: string | null;
+            };
+            path: {
+                nombre: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRunOut"];
                 };
             };
             /** @description Validation Error */

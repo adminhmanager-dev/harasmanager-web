@@ -3,8 +3,8 @@ import { describe, expectTypeOf, it } from 'vitest'
 import type { Api, ApiBody, RutaApi, Schema } from './api'
 
 describe('helpers de tipos de la API', () => {
-  it('Api<GET, /me> es el schema UsuarioOut', () => {
-    expectTypeOf<Api<'GET', '/me'>>().toEqualTypeOf<Schema<'UsuarioOut'>>()
+  it('Api<GET, /me> es el schema MeOut', () => {
+    expectTypeOf<Api<'GET', '/me'>>().toEqualTypeOf<Schema<'MeOut'>>()
   })
 
   it('Api toma la respuesta 201 de un POST y ApiBody su request', () => {
