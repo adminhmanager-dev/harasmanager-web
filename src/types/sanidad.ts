@@ -91,6 +91,21 @@ export interface ItemPlanSanitario {
   caballo_ids:      string[]
 }
 
+/** Caballo elegido para un plan y su dueño. Sin sociedad = propio del veterinario. */
+export interface CaballoDelPlan {
+  id:          string
+  sociedad_id: string | null
+}
+
+/** Lo que se carga en el modal. Separarlo por dueño es cosa de `sanidadService.crearPlan`. */
+export interface NuevoPlanSanitario {
+  trabajos:      { nombre: string; fecha: string; tratamiento: string | null }[]
+  caballos:      CaballoDelPlan[]
+  observaciones: string | null
+  vetId:         string | null
+  otorgarAcceso: boolean
+}
+
 export interface NuevoTrabajoSanitarioPayload {
   /** Se omite al crear un plan nuevo: lo asigna `sanidadService.crearTrabajos`. */
   plan_id?:         string

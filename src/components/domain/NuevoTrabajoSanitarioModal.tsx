@@ -4,11 +4,11 @@ import { useAuth } from '../../hooks/useAuth'
 import { useAuthStore } from '../../store/authStore'
 import { caballoService, type Caballo } from '../../services/caballoService'
 import { campoService, type Campo } from '../../services/campoService'
-import { sanidadService } from '../../services/sanidadService'
+import { contarDuenios, sanidadService } from '../../services/sanidadService'
 import { getVeterinariosPlataforma, type VeterinarioPlataforma } from '../../services/adminService'
 import { nombreCaballo, textoBusquedaCaballo, getCamada } from '../../utils/caballo'
 import { mensajeError } from '../../utils/error'
-import type { CaballoSinAcceso, CatTrabajoSanitario, ItemPlanSanitario } from '../../types/sanidad'
+import type { CaballoSinAcceso, CatTrabajoSanitario } from '../../types/sanidad'
 import ConfirmarAccesoVetModal from './ConfirmarAccesoVetModal'
 import Spinner from '../ui/Spinner'
 import { hoyAR } from '../../utils/fecha'
@@ -190,46 +190,19 @@ export default function NuevoTrabajoSanitarioModal({ onClose, onSuccess }: Props
 
   // ── Resumen de lo que se va a crear ────────────────────────────────────────
 
-  /**
-   * Los caballos elegidos, agrupados por dueño: cada grupo es un plan aparte.
-   * La clave `''` son los caballos propios del veterinario (`sociedad_id` NULL),
-   * que van a un plan con `vet_owner_id` en vez de empresa.
-   */
-  const gruposPorEmpresa = useMemo(() => {
-    const map = new Map<string, string[]>()
-    caballos.forEach((c) => {
-      if (!seleccionados.has(c.id)) return
-      const soc = esVet ? (c.sociedad_id ?? '') : sociedadId
-      map.set(soc, [...(map.get(soc) ?? []), c.id])
-    })
-    return map
-  }, [caballos, seleccionados, esVet, sociedadId])
-
-  const totalPlanes = filasValidas.length * gruposPorEmpresa.size
+  /** Los caballos elegidos con su dueño. El admin siempre trabaja sobre su sociedad activa. */
+  const elegidos = useMemo(
+    () => caballos
+      .filter((c) => seleccionados.has(c.id))
+      .map((c) => ({ id: c.id, sociedad_id: (esVet ? c.sociedad_id : sociedadId) || null })),
+    [caballos, seleccionados, esVet, sociedadId],
+  )
+  const nDuenios    = useMemo(() => contarDuenios(elegidos), [elegidos])
+  const totalPlanes = filasValidas.length * nDuenios
 
   // ── Guardar ────────────────────────────────────────────────────────────────
 
   const vetElegido = vets.find((v) => v.id === vetId) ?? null
-
-  /** Los items tal como los espera `crear_plan_sanitario_compartido`. */
-  function armarItems(): ItemPlanSanitario[] {
-    const items: ItemPlanSanitario[] = []
-    for (const fila of filasValidas) {
-      for (const [soc, ids] of gruposPorEmpresa) {
-        items.push({
-          // `null` = plan sobre los caballos propios del vet: la función le pone
-          // `vet_owner_id` en vez de empresa.
-          sociedad_id:      soc || null,
-          nombre:           nombreDeFila(fila),
-          fecha_programada: fila.fecha,
-          tratamiento:      fila.tratamiento.trim() || null,
-          observaciones:    observaciones.trim() || null,
-          caballo_ids:      ids,
-        })
-      }
-    }
-    return items
-  }
 
   /**
    * Plan + caballos + accesos + notificación salen en una sola transacción del
@@ -238,7 +211,17 @@ export default function NuevoTrabajoSanitarioModal({ onClose, onSuccess }: Props
   async function guardar(otorgarAcceso: boolean) {
     setSaving(true)
     try {
-      await sanidadService.crearPlanCompartido(armarItems(), vetId || null, otorgarAcceso)
+      await sanidadService.crearPlan({
+        trabajos: filasValidas.map((f) => ({
+          nombre:      nombreDeFila(f),
+          fecha:       f.fecha,
+          tratamiento: f.tratamiento.trim() || null,
+        })),
+        caballos:      elegidos,
+        observaciones: observaciones.trim() || null,
+        vetId:         vetId || null,
+        otorgarAcceso,
+      })
     } catch (err) {
       setError(mensajeError(err, 'Error al guardar.'))
       setSaving(false)
@@ -256,9 +239,9 @@ export default function NuevoTrabajoSanitarioModal({ onClose, onSuccess }: Props
     if (seleccionados.size === 0)   return setError('Seleccioná al menos un caballo.')
     if (!user?.id) return
     // El admin siempre trabaja sobre su sociedad activa; si falta, algo se rompió
-    // antes de llegar acá. Para el vet, la clave vacía son sus caballos propios y
+    // antes de llegar acá. Para el vet, sin sociedad son sus caballos propios y
     // es un caso válido.
-    if (!esVet && [...gruposPorEmpresa.keys()].some((soc) => !soc)) {
+    if (!esVet && elegidos.some((c) => !c.sociedad_id)) {
       return setError('No se pudo determinar la empresa de algunos caballos.')
     }
 
@@ -516,7 +499,7 @@ export default function NuevoTrabajoSanitarioModal({ onClose, onSuccess }: Props
               <p className="rounded-lg bg-brand-50 border border-brand-200 px-3 py-2 text-xs text-brand-700">
                 Se crearán <strong>{totalPlanes}</strong> plan{totalPlanes !== 1 ? 'es' : ''} sanitario
                 {totalPlanes !== 1 ? 's' : ''}
-                {gruposPorEmpresa.size > 1 &&` (${filasValidas.length} trabajo${filasValidas.length !== 1 ? 's' : ''} × ${gruposPorEmpresa.size} empresas)`}
+                {nDuenios > 1 &&` (${filasValidas.length} trabajo${filasValidas.length !== 1 ? 's' : ''} × ${nDuenios} empresas)`}
                 {' '}sobre {seleccionados.size} caballo{seleccionados.size !== 1 ? 's' : ''}.
               </p>
             )}

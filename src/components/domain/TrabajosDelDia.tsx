@@ -238,17 +238,12 @@ export default function TrabajosDelDia({ trabajos, esVet, empresas, onCambio }: 
     setError('')
     setGuardando(true)
     try {
-      await sanidadService.cerrarPlan(
-        aReprogramar.map((f) => ({ caballoRowId: f.rowId, estado: 'pendiente' as const })),
+      const creados = await sanidadService.posponerCeldas(
+        aReprogramar.map((f) => ({ caballoRowId: f.rowId, caballoId: f.caballoId, trabajo: f.trabajo })),
+        fechaNueva,
+        userId,
       )
-      const porTrabajo = new Map<string, { trabajo: TrabajoSanitario; caballoIds: string[] }>()
-      for (const f of aReprogramar) {
-        const g = porTrabajo.get(f.trabajo.id) ?? { trabajo: f.trabajo, caballoIds: [] }
-        g.caballoIds.push(f.caballoId)
-        porTrabajo.set(f.trabajo.id, g)
-      }
-      const creados = await sanidadService.reprogramarPendientes([...porTrabajo.values()], fechaNueva, userId)
-      setAviso(`Se reprogramaron ${creados.length} trabajo${creados.length !== 1 ? 's' : ''} para el ${fechaNueva}.`)
+      setAviso(`Se reprogramaron ${creados} trabajo${creados !== 1 ? 's' : ''} para el ${fechaNueva}.`)
       onCambio()
     } catch (e) {
       setError(mensajeError(e, 'No se pudo reprogramar.'))
