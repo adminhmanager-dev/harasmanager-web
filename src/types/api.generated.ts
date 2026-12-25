@@ -969,6 +969,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/archivos/signed-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signed Url
+         * @description URL para leer o subir un archivo, o lo borra. Path mal formado → 422; caballo o sociedad
+         *     ajenos → 404.
+         */
+        post: operations["signed_url_api_v1_archivos_signed_url_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sociedades/{sociedad_id}/fichas-historicas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fichas Historicas */
+        get: operations["fichas_historicas_api_v1_sociedades__sociedad_id__fichas_historicas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/caballos/{caballo_id}/padrillos/ranking": {
         parameters: {
             query?: never;
@@ -3019,6 +3057,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vet/suscripcion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mi Suscripcion
+         * @description El plan vigente y la suscripción del propio usuario.
+         */
+        get: operations["mi_suscripcion_api_v1_vet_suscripcion_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Cancelar
+         * @description Corta la renovación. El acceso sigue hasta el vencimiento ya pago.
+         */
+        delete: operations["cancelar_api_v1_vet_suscripcion_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vet/suscripcion/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Checkout
+         * @description Abre la suscripción en MercadoPago y devuelve el link. 409 si ya hay una activa.
+         */
+        post: operations["checkout_api_v1_vet_suscripcion_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/mercadopago": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Webhook Mercadopago
+         * @description Público: lo autentica la firma, que se valida antes de leer el body. Responde 200 también a
+         *     lo que ignora; un 5xx hace que MercadoPago reintente.
+         */
+        post: operations["webhook_mercadopago_api_v1_webhooks_mercadopago_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/webhooks/supabase-auth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Webhook Auth
+         * @description Lo llama un Database Webhook de Supabase sobre `auth.users`, con el header
+         *     `X-Webhook-Secret` (se valida antes de leer el body). Lo desconocido responde 200.
+         */
+        post: operations["webhook_auth_api_v1_webhooks_supabase_auth_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/terminos/vigentes": {
         parameters: {
             query?: never;
@@ -3941,6 +4065,13 @@ export interface components {
             /** Items */
             items: components["schemas"]["CeldaIn"][];
         };
+        /** CheckoutOut */
+        CheckoutOut: {
+            /** Init Point */
+            init_point: string;
+            /** Preapproval Id */
+            preapproval_id: string;
+        };
         /**
          * ColumnaIn
          * @description La lista final (y ordenada) de caballos de una columna del tablero.
@@ -4638,6 +4769,18 @@ export interface components {
             /** Siguiente */
             siguiente: string | null;
         };
+        /** FichaHistoricaOut */
+        FichaHistoricaOut: {
+            /** Path */
+            path: string;
+            /**
+             * Caballo Id
+             * Format: uuid
+             */
+            caballo_id: string;
+            /** Fecha */
+            fecha: string | null;
+        };
         /**
          * FlushingIn
          * @description `NuevoFlushingPayload` del front. Sin `veterinario_id` ni `sociedad_id`: el vet es el del
@@ -5221,6 +5364,15 @@ export interface components {
             metricas: components["schemas"]["MetricaSerie"][];
         };
         /**
+         * MiSuscripcionOut
+         * @description `plan` es `null` si no hay ninguno vigente; `suscripcion`, si el usuario no tiene (admin, vet
+         *     de haras).
+         */
+        MiSuscripcionOut: {
+            plan: components["schemas"]["PlanSuscripcionOut"] | null;
+            suscripcion: components["schemas"]["SuscripcionVetOut"] | null;
+        };
+        /**
          * MiembroOut
          * @description Una membresía activa: un usuario con dos roles en la sociedad aparece dos veces.
          */
@@ -5445,6 +5597,29 @@ export interface components {
              * @default false
              */
             otorgar_acceso: boolean;
+        };
+        /** PlanSuscripcionOut */
+        PlanSuscripcionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Codigo */
+            codigo: string;
+            /** Nombre */
+            nombre: string;
+            /** Precio */
+            precio: number;
+            /** Moneda */
+            moneda: string;
+            /** Frecuencia */
+            frecuencia: number;
+            /**
+             * Frecuencia Tipo
+             * @enum {string}
+             */
+            frecuencia_tipo: "days" | "months";
         };
         /**
          * PlazosIn
@@ -6037,6 +6212,32 @@ export interface components {
             /** Puntos */
             puntos: components["schemas"]["Punto"][];
         };
+        /** SignedUrlIn */
+        SignedUrlIn: {
+            /**
+             * Bucket
+             * @enum {string}
+             */
+            bucket: "caballos" | "fichas-historicas";
+            /** Path */
+            path: string;
+            /**
+             * Operacion
+             * @enum {string}
+             */
+            operacion: "subir" | "leer" | "borrar";
+        };
+        /**
+         * SignedUrlOut
+         * @description `leer`: URL para un GET (`null` si el archivo no existe). `subir`: URL para un PUT del
+         *     archivo. `borrar`: `null`, el borrado ya se hizo (Storage no firma borrados).
+         */
+        SignedUrlOut: {
+            /** Url */
+            url: string | null;
+            /** Vence En Segundos */
+            vence_en_segundos: number | null;
+        };
         /** SinAccesoIn */
         SinAccesoIn: {
             /**
@@ -6087,6 +6288,22 @@ export interface components {
             id: string;
             /** Nombre */
             nombre: string;
+        };
+        /** SuscripcionVetOut */
+        SuscripcionVetOut: {
+            /**
+             * Estado
+             * @enum {string}
+             */
+            estado: "activa" | "inactiva" | "pendiente" | "cancelada";
+            /** Fecha Activacion */
+            fecha_activacion: string | null;
+            /** Fecha Vencimiento */
+            fecha_vencimiento: string | null;
+            /** Fecha Cancelacion */
+            fecha_cancelacion: string | null;
+            /** Proveedor Pago */
+            proveedor_pago: string | null;
         };
         /** TableroOut */
         TableroOut: {
@@ -8937,6 +9154,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsultaRecienteVetOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    signed_url_api_v1_archivos_signed_url_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignedUrlIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedUrlOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fichas_historicas_api_v1_sociedades__sociedad_id__fichas_historicas_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sociedad_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FichaHistoricaOut"][];
                 };
             };
             /** @description Validation Error */
@@ -13275,7 +13560,7 @@ export interface operations {
     eventos_api_v1_superadmin_eventos_seguridad_get: {
         parameters: {
             query?: {
-                tipo?: ("acceso_denegado" | "accion_superadmin" | "auditoria_alterada" | "email_cambiado" | "export_auditoria" | "fuera_de_sociedad" | "lectura_auditoria" | "modulo_cambiado" | "rate_limit" | "rol_cambiado" | "sin_rls" | "token_invalido" | "usuario_eliminado") | null;
+                tipo?: ("acceso_denegado" | "accion_superadmin" | "auditoria_alterada" | "email_cambiado" | "export_auditoria" | "fuera_de_sociedad" | "lectura_auditoria" | "login" | "modulo_cambiado" | "rate_limit" | "reset_password" | "rol_cambiado" | "sin_rls" | "token_invalido" | "usuario_eliminado") | null;
                 severidad?: ("baja" | "media" | "alta" | "critica") | null;
                 usuario_id?: string | null;
                 sociedad_id?: string | null;
@@ -13562,6 +13847,164 @@ export interface operations {
                 };
                 content: {
                     "application/json": number;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mi_suscripcion_api_v1_vet_suscripcion_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MiSuscripcionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancelar_api_v1_vet_suscripcion_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checkout_api_v1_vet_suscripcion_checkout_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    webhook_mercadopago_api_v1_webhooks_mercadopago_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-signature"?: string | null;
+                "x-request-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    webhook_auth_api_v1_webhooks_supabase_auth_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-webhook-secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
                 };
             };
             /** @description Validation Error */

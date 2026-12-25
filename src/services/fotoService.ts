@@ -1,9 +1,13 @@
+import { usaApi } from '../lib/api'
+import { borrarArchivo, subirArchivo, urlDeLectura } from '../lib/archivos'
 import { getSupabaseClient } from '../lib/supabase'
 
 const BUCKET = 'caballos'
 const VERSION_KEY = (id: string) => `hm_foto_v_${id}`
 /** Duración de las signed URLs en segundos (1 hora). */
 const SIGNED_URL_TTL = 3600
+
+const porApi = () => usaApi('archivos')
 
 export const fotoService = {
   /**
@@ -14,6 +18,7 @@ export const fotoService = {
   async getUrl(caballoId: string): Promise<string> {
     const v = localStorage.getItem(VERSION_KEY(caballoId))
     if (!v) return ''
+    if (porApi()) return urlDeLectura(BUCKET, caballoId)
 
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.storage
@@ -26,6 +31,11 @@ export const fotoService = {
 
   /** Sube (o reemplaza) la foto del caballo. Devuelve la signed URL resultante. */
   async subir(caballoId: string, file: File): Promise<string> {
+    if (porApi()) {
+      await subirArchivo(BUCKET, caballoId, file)
+      localStorage.setItem(VERSION_KEY(caballoId), Date.now().toString())
+      return this.getUrl(caballoId)
+    }
     const supabase = getSupabaseClient()
     // Intentar borrar si ya existe para evitar conflictos de UPDATE en RLS
     await supabase.storage.from(BUCKET).remove([caballoId])
@@ -40,6 +50,11 @@ export const fotoService = {
 
   /** Elimina la foto del caballo. */
   async eliminar(caballoId: string): Promise<void> {
+    if (porApi()) {
+      await borrarArchivo(BUCKET, caballoId)
+      localStorage.removeItem(VERSION_KEY(caballoId))
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase.storage.from(BUCKET).remove([caballoId])
     if (error) throw new Error(error.message)

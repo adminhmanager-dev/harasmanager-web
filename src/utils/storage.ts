@@ -1,3 +1,5 @@
+import { usaApi } from '../lib/api'
+import { urlDeLectura } from '../lib/archivos'
 import { getSupabaseClient } from '../lib/supabase'
 
 /** Duración de las signed URLs en segundos (1 hora). */
@@ -25,6 +27,7 @@ export async function resolveImagenConsultaUrl(
   imagenUrl: string | null | undefined,
 ): Promise<string> {
   if (!imagenUrl) return ''
+  if (usaApi('archivos')) return urlDeLectura('caballos', pathImagenConsulta(imagenUrl))
 
   const supabase = getSupabaseClient()
   const { data, error } = await supabase.storage
