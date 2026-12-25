@@ -33,6 +33,9 @@ infra/terraform/.terraform/
 infra/terraform/*.tfstate*
 infra/terraform/*.tfvars
 !infra/terraform/*.tfvars.example
+!infra/terraform/flags.auto.tfvars
+infra/terraform/*.tfbackend
+infra/terraform/.terraform/
 # Claude Code (permisos por máquina)
 .claude/settings.local.json
 # Playwright

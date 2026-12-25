@@ -1,0 +1,9 @@
+# Copiar a prod.s3.tfbackend. Credenciales por AWS_ACCESS_KEY_ID y AWS_SECRET_ACCESS_KEY. Es el mismo
+# bucket (privado y con versionado) que usa harasmanager-api, con otra key.
+bucket       = "harasmanager-tfstate"
+key          = "web/terraform.tfstate"
+region       = "us-east-1"
+encrypt      = true
+use_lockfile = true
+
+# Con Cloudflare R2: ver infra/terraform/envs/*.s3.tfbackend.example en harasmanager-api.

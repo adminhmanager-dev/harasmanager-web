@@ -1,8 +1,9 @@
-vercel_team             = "tu-team"
-github_repo             = "tperezz/harasmanager-web"
-supabase_url            = "https://TU-PROYECTO.supabase.co"
-supabase_anon           = "..."
-api_url_production      = "https://api.harasmanager.com"
-api_url_preview         = "https://harasmanager-api-staging.up.railway.app"
-api_dominios_production = ""      # se prende dominio por dominio (ADR-008)
-api_dominios_preview    = "*"
+# Copiar a prod.tfvars (está en .gitignore) y completar.
+vercel_team              = "tu-team"
+github_repo              = "tperezz/harasmanager-web"
+supabase_url_production  = "https://TU-PROYECTO.supabase.co"
+supabase_anon_production = "..."
+supabase_url_preview     = "https://TU-PROYECTO-DE-STAGING.supabase.co"
+supabase_anon_preview    = "..."
+api_url_production       = "" # https://api.harasmanager.com cuando exista (API-090)
+api_url_preview          = "" # el api_url del Terraform de la API en staging
