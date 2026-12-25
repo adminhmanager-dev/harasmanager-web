@@ -2,10 +2,9 @@ import { useSearchParams } from 'react-router-dom'
 import { useCarga } from '../../hooks/useCarga'
 import { metricasService, type Granularidad } from '../../services/metricasService'
 import { superAdminService } from '../../services/superAdminService'
+import { CONTROL } from './formato'
 import MetricasVista from './metricas/MetricasVista'
 import { consultables, leerFiltros, PRESETS, rangoDe } from './metricas/modelo'
-
-const CONTROL = 'rounded border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-200 focus:border-emerald-600 focus:outline-none'
 
 export default function MetricasTab() {
   const [params, setParams] = useSearchParams()

@@ -1,10 +1,10 @@
 import { lazy, Suspense } from 'react'
 import { AlertTriangle } from 'lucide-react'
-import CodigoSoporte from '../../../components/ui/CodigoSoporte'
 import Spinner from '../../../components/ui/Spinner'
 import Tooltip from '../../../components/ui/Tooltip'
 import type { MetricaDef, MetricaSerie, MetricasOut } from '../../../services/metricasService'
-import { codigoSoporte, mensajeError } from '../../../utils/error'
+import ErrorCarga from '../ErrorCarga'
+import { fechaHora } from '../formato'
 import { avanceMigracion, avisosDe, etiquetaPeriodo, formatear, ORIGENES, resumir, type Filtros } from './modelo'
 
 // Chunk aparte: el gráfico no pesa en la carga inicial ni en el resto del panel.
@@ -19,22 +19,6 @@ const GRUPOS = [
 // Se muestra en su propio bloque, abierta por origen; el histograma es la fuente de los percentiles.
 const FUERA_DE_TARJETAS = new Set(['escrituras_por_origen', 'latencia_histograma'])
 const AZUL = '#338ced'
-
-const fechaHora = (iso: string) =>
-  new Date(iso).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
-
-export function ErrorCarga({ error, onReintentar }: { error: unknown; onReintentar?: () => void }) {
-  const codigo = codigoSoporte(error)
-  return (
-    <div role="alert" className="rounded border border-red-900/50 bg-red-950/40 px-4 py-3 text-xs text-red-300">
-      {mensajeError(error, 'No se pudieron cargar los datos.')}
-      {codigo && <CodigoSoporte codigo={codigo} />}
-      {onReintentar && (
-        <button onClick={onReintentar} className="ml-3 underline hover:text-red-200">Reintentar</button>
-      )}
-    </div>
-  )
-}
 
 function Avisos({ avisos }: { avisos: string[] }) {
   if (avisos.length === 0) return null
