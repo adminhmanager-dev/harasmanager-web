@@ -3,6 +3,14 @@ import { getSupabaseClient } from '../lib/supabase'
 /** Duración de las signed URLs en segundos (1 hora). */
 const SIGNED_URL_TTL = 3600
 
+const PREFIJO_PUBLICO = '/storage/v1/object/public/caballos/'
+
+/** Path relativo al bucket, venga como path o como URL pública legacy completa. */
+export function pathImagenConsulta(imagenUrl: string): string {
+  const idx = imagenUrl.indexOf(PREFIJO_PUBLICO)
+  return idx === -1 ? imagenUrl : imagenUrl.slice(idx + PREFIJO_PUBLICO.length)
+}
+
 /**
  * Dado un valor de `imagen_url` (que puede ser una URL pública legacy o un
  * path relativo al bucket), devuelve una signed URL válida para mostrar la
@@ -18,18 +26,10 @@ export async function resolveImagenConsultaUrl(
 ): Promise<string> {
   if (!imagenUrl) return ''
 
-  // Extraer el path relativo al bucket si es una URL completa legacy
-  let path = imagenUrl
-  const publicPrefix = '/storage/v1/object/public/caballos/'
-  const idx = imagenUrl.indexOf(publicPrefix)
-  if (idx !== -1) {
-    path = imagenUrl.slice(idx + publicPrefix.length)
-  }
-
   const supabase = getSupabaseClient()
   const { data, error } = await supabase.storage
     .from('caballos')
-    .createSignedUrl(path, SIGNED_URL_TTL)
+    .createSignedUrl(pathImagenConsulta(imagenUrl), SIGNED_URL_TTL)
 
   if (error || !data?.signedUrl) return ''
   return data.signedUrl
