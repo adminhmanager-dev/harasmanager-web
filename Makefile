@@ -4,7 +4,7 @@ SHELL := /bin/bash
 NPM := npm
 COMPOSE := docker compose
 
-.PHONY: help setup dev build preview test test-watch lint typecheck check gen-api gen-api-local up down docker-build tf-init tf-plan tf-apply clean
+.PHONY: help setup dev build preview test test-watch e2e lint typecheck check gen-api gen-api-local up down docker-build tf-init tf-plan tf-apply clean
 
 help: ## Lista los comandos disponibles
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -28,6 +28,9 @@ test: ## Tests (vitest run)
 
 test-watch: ## Tests en modo watch
 	$(NPM) run test:watch
+
+e2e: ## Smoke en navegador contra el Supabase local (ver e2e/README.md)
+	$(NPM) run e2e
 
 lint: ## eslint
 	$(NPM) run lint
