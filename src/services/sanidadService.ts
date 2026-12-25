@@ -1,4 +1,6 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import type { Api, ApiBody, Schema } from '../types/api'
 import { mensajeError } from '../utils/error'
 import type {
   CatTrabajoSanitario,
@@ -7,10 +9,61 @@ import type {
   EstadoCaballoTrabajo,
   CaballoSinAcceso,
   ItemPlanSanitario,
+  CaballoDelPlan,
+  NuevoPlanSanitario,
 } from '../types/sanidad'
 
+// ── Camino API (WEB-025) ─────────────────────────────────────────────────────
+
+const porApi = () => usaApi('sanidad')
+
+/** Trabajo de la API con los embeds que leen las pantallas (`creador`, `caballos[].caballo`). */
+const aTrabajo = (t: Schema<'TrabajoOut'>): TrabajoSanitario => ({
+  ...t,
+  estado:     t.estado as TrabajoSanitario['estado'],
+  creado_por: t.creado_por ?? '',
+  created_at: t.created_at ?? '',
+  updated_at: t.created_at ?? '',
+  // Llega el nombre completo en un solo texto; la pantalla muestra nombre + apellido.
+  creador:    t.creador ? { nombre: t.creador, apellido: '', rol: null } : null,
+  caballos:   t.caballos.map((c) => ({
+    id:           c.id,
+    trabajo_id:   c.trabajo_id,
+    caballo_id:   c.caballo_id,
+    excluido:     c.excluido,
+    estado:       c.estado as EstadoCaballoTrabajo | null,
+    historial_id: c.historial_id,
+    caballo: c.caballo_nombre || c.numero_registro
+      ? {
+          nombre:          c.caballo_nombre ?? '',
+          numero_registro: c.numero_registro,
+          campo:           c.campo_nombre ? { nombre: c.campo_nombre } : null,
+        }
+      : undefined,
+  })),
+})
+
+/**
+ * Los caballos elegidos, agrupados por dueño: cada grupo es un trabajo aparte. La clave `''` son los
+ * caballos propios del veterinario (sin sociedad), que van a un plan suyo en vez de a una empresa.
+ */
+function agruparPorDuenio(caballos: CaballoDelPlan[]): Map<string, string[]> {
+  const grupos = new Map<string, string[]>()
+  for (const c of caballos) {
+    const duenio = c.sociedad_id ?? ''
+    grupos.set(duenio, [...(grupos.get(duenio) ?? []), c.id])
+  }
+  return grupos
+}
+
+/** Cuántos dueños distintos hay en la selección (= trabajos que se crean por cada fila del plan). */
+export const contarDuenios = (caballos: CaballoDelPlan[]): number => agruparPorDuenio(caballos).size
+
 export const sanidadService = {
-  /** Catálogo de trabajos: globales + los de la sociedad. */
+  /**
+   * Catálogo de trabajos: globales + los de la sociedad. Sigue por Supabase con el flag prendido: la
+   * API solo expone los globales y acá se perderían los propios de la empresa.
+   */
   async listarCatalogo(sociedadId: string): Promise<CatTrabajoSanitario[]> {
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
@@ -25,6 +78,9 @@ export const sanidadService = {
 
   /** Catálogo global (para veterinarios, que no tienen sociedad fija). */
   async listarCatalogoGlobales(): Promise<CatTrabajoSanitario[]> {
+    if (porApi()) {
+      return api.get<Api<'GET', '/catalogos/trabajos-sanitarios'>>('/catalogos/trabajos-sanitarios')
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cat_trabajo_sanitario')
@@ -38,6 +94,7 @@ export const sanidadService = {
 
   /** Trabajos del veterinario autenticado (los que creó — vía RLS). */
   async listarTrabajosVet(): Promise<TrabajoSanitario[]> {
+    if (porApi()) return (await api.get<Api<'GET', '/vet/sanidad/trabajos'>>('/vet/sanidad/trabajos')).map(aTrabajo)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('trabajo_sanitario')
@@ -64,6 +121,12 @@ export const sanidadService = {
    * el origen por empresa y no por persona.
    */
   async listarTrabajos(sociedadId: string): Promise<TrabajoSanitario[]> {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/sociedades/{sociedad_id}/sanidad/trabajos'>>(
+        `/sociedades/${sociedadId}/sanidad/trabajos`,
+      )
+      return filas.map(aTrabajo)
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('trabajo_sanitario')
@@ -149,6 +212,10 @@ export const sanidadService = {
    */
   async caballosSinAcceso(vetId: string, caballoIds: string[]): Promise<CaballoSinAcceso[]> {
     if (caballoIds.length === 0) return []
+    if (porApi()) {
+      const body: ApiBody<'POST', '/sanidad/caballos-sin-acceso'> = { vet_id: vetId, caballo_ids: caballoIds }
+      return api.post<Api<'POST', '/sanidad/caballos-sin-acceso'>>('/sanidad/caballos-sin-acceso', body)
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('caballos_sin_acceso_vet', {
       p_vet_id:      vetId,
@@ -156,6 +223,24 @@ export const sanidadService = {
     })
     if (error) throw error
     return (data ?? []) as CaballoSinAcceso[]
+  },
+
+  /**
+   * Crea el plan que se armó en el modal: un trabajo por cada fila y por cada dueño de los caballos
+   * elegidos (cuando el veterinario mezcla empresas, el grupo se desdobla).
+   */
+  async crearPlan(plan: NuevoPlanSanitario): Promise<string> {
+    const grupos = [...agruparPorDuenio(plan.caballos)]
+    const items = plan.trabajos.flatMap((t) =>
+      grupos.map(([duenio, caballoIds]): ItemPlanSanitario => ({
+        sociedad_id:      duenio || null,
+        nombre:           t.nombre,
+        fecha_programada: t.fecha,
+        tratamiento:      t.tratamiento,
+        observaciones:    plan.observaciones,
+        caballo_ids:      caballoIds,
+      })))
+    return sanidadService.crearPlanCompartido(items, plan.vetId, plan.otorgarAcceso)
   },
 
   /**
@@ -171,6 +256,10 @@ export const sanidadService = {
     vetId: string | null,
     otorgarAcceso: boolean,
   ): Promise<string> {
+    if (porApi()) {
+      const body: ApiBody<'POST', '/sanidad/planes'> = { items, vet_id: vetId, otorgar_acceso: otorgarAcceso }
+      return (await api.post<Api<'POST', '/sanidad/planes'>>('/sanidad/planes', body)).plan_id
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('crear_plan_sanitario_compartido', {
       p_items:          items,
@@ -189,6 +278,12 @@ export const sanidadService = {
     vetId: string,
     otorgarAcceso: boolean,
   ): Promise<number> {
+    if (porApi()) {
+      const body: ApiBody<'POST', '/sanidad/trabajos/compartir'> = {
+        trabajo_ids: trabajoIds, vet_id: vetId, otorgar_acceso: otorgarAcceso,
+      }
+      return (await api.post<Api<'POST', '/sanidad/trabajos/compartir'>>('/sanidad/trabajos/compartir', body)).cantidad
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('compartir_trabajos_con_vet', {
       p_trabajo_ids:    trabajoIds,
@@ -224,6 +319,13 @@ export const sanidadService = {
   async cerrarPlan(
     items: { caballoRowId: string; estado: EstadoCaballoTrabajo }[],
   ): Promise<number> {
+    if (porApi()) {
+      if (items.length === 0) return 0
+      const body: ApiBody<'POST', '/sanidad/planes/cerrar'> = {
+        items: items.map((i) => ({ caballo_row_id: i.caballoRowId, estado: i.estado })),
+      }
+      return (await api.post<Api<'POST', '/sanidad/planes/cerrar'>>('/sanidad/planes/cerrar', body)).cantidad
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('cerrar_plan_sanitario', {
       p_items: items.map((i) => ({ caballo_row_id: i.caballoRowId, estado: i.estado })),
@@ -262,11 +364,48 @@ export const sanidadService = {
   },
 
   /**
+   * Deja pendientes las celdas elegidas y arma con ellas un plan nuevo en `fecha`: un trabajo por
+   * cada tipo, con sus caballos. Devuelve cuántos trabajos se crearon.
+   */
+  async posponerCeldas(
+    celdas: { caballoRowId: string; caballoId: string; trabajo: TrabajoSanitario }[],
+    fecha: string,
+    creadoPor: string,
+  ): Promise<number> {
+    await sanidadService.cerrarPlan(celdas.map((c) => ({ caballoRowId: c.caballoRowId, estado: 'pendiente' })))
+
+    const porTrabajo = new Map<string, { trabajo: TrabajoSanitario; caballoIds: string[] }>()
+    for (const c of celdas) {
+      const g = porTrabajo.get(c.trabajo.id) ?? { trabajo: c.trabajo, caballoIds: [] }
+      g.caballoIds.push(c.caballoId)
+      porTrabajo.set(c.trabajo.id, g)
+    }
+    const grupos = [...porTrabajo.values()]
+    if (grupos.length === 0) return 0
+
+    if (porApi()) {
+      const body: ApiBody<'POST', '/sanidad/planes/reprogramar-pendientes'> = {
+        fecha,
+        grupos: grupos.map((g) => ({ trabajo_id: g.trabajo.id, caballo_ids: g.caballoIds })),
+      }
+      await api.post('/sanidad/planes/reprogramar-pendientes', body)
+      return grupos.length
+    }
+    return (await sanidadService.reprogramarPendientes(grupos, fecha, creadoPor)).length
+  },
+
+  /**
    * Marca el trabajo como realizado. `excluidoRowIds` son ids de
    * `trabajo_sanitario_caballo` a excluir (no se les carga el trabajo).
    * Devuelve la cantidad de caballos a los que se cargó el historial.
    */
   async completarTrabajo(trabajoId: string, excluidoRowIds: string[]): Promise<number> {
+    if (porApi()) {
+      const body: ApiBody<'POST', '/sanidad/trabajos/{trabajo_id}/completar'> = { excluido_row_ids: excluidoRowIds }
+      return (await api.post<Api<'POST', '/sanidad/trabajos/{trabajo_id}/completar'>>(
+        `/sanidad/trabajos/${trabajoId}/completar`, body,
+      )).cantidad
+    }
     const supabase = getSupabaseClient()
     if (excluidoRowIds.length > 0) {
       const { error: errExc } = await supabase
@@ -291,6 +430,14 @@ export const sanidadService = {
     trabajoId: string,
     campos: Partial<Pick<TrabajoSanitario, 'nombre' | 'fecha_programada' | 'tratamiento' | 'observaciones'>>,
   ): Promise<void> {
+    if (porApi()) {
+      const { nombre, fecha_programada, tratamiento, observaciones } = campos
+      const body: ApiBody<'PATCH', '/sanidad/trabajos/{trabajo_id}'> = {
+        nombre, fecha_programada, tratamiento, observaciones,
+      }
+      await api.patch(`/sanidad/trabajos/${trabajoId}`, body)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('trabajo_sanitario')
@@ -306,6 +453,11 @@ export const sanidadService = {
    */
   async reprogramarTrabajos(trabajoIds: string[], fecha: string): Promise<void> {
     if (trabajoIds.length === 0) return
+    if (porApi()) {
+      const body: ApiBody<'POST', '/sanidad/trabajos/reprogramar'> = { trabajo_ids: trabajoIds, fecha }
+      await api.post('/sanidad/trabajos/reprogramar', body)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('trabajo_sanitario')
@@ -320,6 +472,11 @@ export const sanidadService = {
    * siguen se dejan como están para no perder lo ya marcado.
    */
   async sincronizarCaballos(trabajoId: string, caballoIds: string[]): Promise<void> {
+    if (porApi()) {
+      const body: ApiBody<'PUT', '/sanidad/trabajos/{trabajo_id}/caballos'> = { caballo_ids: caballoIds }
+      await api.put(`/sanidad/trabajos/${trabajoId}/caballos`, body)
+      return
+    }
     const supabase = getSupabaseClient()
     const { data: actuales, error: errLeer } = await supabase
       .from('trabajo_sanitario_caballo')
@@ -352,6 +509,10 @@ export const sanidadService = {
    */
   async eliminarTrabajos(trabajoIds: string[]): Promise<void> {
     if (trabajoIds.length === 0) return
+    if (porApi()) {
+      await Promise.all(trabajoIds.map((id) => api.delete<void>(`/sanidad/trabajos/${id}`)))
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase.from('trabajo_sanitario').delete().in('id', trabajoIds)
     if (error) throw error
@@ -363,6 +524,12 @@ export const sanidadService = {
    * saber el estado individual del caballo en ese trabajo.
    */
   async listarPorCaballo(caballoId: string): Promise<TrabajoSanitario[]> {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/caballos/{caballo_id}/sanidad/trabajos'>>(
+        `/caballos/${caballoId}/sanidad/trabajos`,
+      )
+      return filas.map(aTrabajo)
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('trabajo_sanitario')
@@ -381,6 +548,10 @@ export const sanidadService = {
   },
 
   async cancelarTrabajo(trabajoId: string): Promise<void> {
+    if (porApi()) {
+      await api.post(`/sanidad/trabajos/${trabajoId}/cancelar`)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('trabajo_sanitario')
