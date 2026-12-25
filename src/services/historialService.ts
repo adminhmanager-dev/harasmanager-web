@@ -1,4 +1,5 @@
 import { api, usaApi } from '../lib/api'
+import { subirArchivo } from '../lib/archivos'
 import { getSupabaseClient } from '../lib/supabase'
 import type { Api, ApiBody, Schema } from '../types/api'
 import { nombreCaballo } from '../utils/caballo'
@@ -174,6 +175,13 @@ function cuerpoConsulta(
 
 export const historialService = {
   async subirImagenConsulta(caballoId: string, file: File): Promise<string> {
+    if (usaApi('archivos')) {
+      // La API solo acepta extensiones alfanuméricas cortas; sin una válida, la del tipo del archivo.
+      const extension = /\.([a-z0-9]{1,8})$/i.exec(file.name)?.[1] ?? /^image\/([a-z0-9]{1,8})/i.exec(file.type)?.[1] ?? 'jpg'
+      const destino = `consultas/${caballoId}/${Date.now()}.${extension}`
+      await subirArchivo('caballos', destino, file)
+      return destino
+    }
     const supabase = getSupabaseClient()
     const ext = file.name.split('.').pop()
     const path = `consultas/${caballoId}/${Date.now()}.${ext}`

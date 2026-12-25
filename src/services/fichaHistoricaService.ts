@@ -1,6 +1,11 @@
+import { api, usaApi } from '../lib/api'
+import { borrarArchivo, subirArchivo, urlDeLectura } from '../lib/archivos'
 import { getSupabaseClient } from '../lib/supabase'
+import type { Api } from '../types/api'
 
 const BUCKET = 'fichas-historicas'
+
+const porApi = () => usaApi('archivos')
 
 export interface FichaHistorica {
   id: string
@@ -25,6 +30,8 @@ export const fichaHistoricaService = {
     const blob = new Blob([html], { type: 'text/html; charset=utf-8' })
     const file = new File([blob], `${timestamp}.html`, { type: 'text/html; charset=utf-8' })
 
+    if (porApi()) return subirArchivo(BUCKET, path, file, 'max-age=31536000')
+
     const supabase = getSupabaseClient()
     const { error } = await supabase.storage
       .from(BUCKET)
@@ -34,6 +41,19 @@ export const fichaHistoricaService = {
 
   /** Lista las fichas históricas de una sociedad, más recientes primero. */
   async listar(sociedadId: string): Promise<FichaHistorica[]> {
+    if (porApi()) {
+      type Fichas = Api<'GET', '/sociedades/{sociedad_id}/fichas-historicas'>
+      const filas = await api.get<Fichas>(`/sociedades/${sociedadId}/fichas-historicas`)
+      return filas.map((f) => ({
+        id: f.path,
+        path: f.path,
+        caballo_id: f.caballo_id,
+        caballo_nombre: f.caballo_id, // el llamador puede resolver el nombre
+        sociedad_id: sociedadId,
+        fecha: f.fecha ?? '',
+      }))
+    }
+
     const supabase = getSupabaseClient()
 
     // Listar carpetas (caballoId) dentro de sociedadId
@@ -67,6 +87,11 @@ export const fichaHistoricaService = {
 
   /** Abre la ficha en una nueva pestaña (imprimible / descargable). */
   async abrir(ficha: FichaHistorica): Promise<void> {
+    if (porApi()) {
+      const url = await urlDeLectura(BUCKET, ficha.path)
+      if (url) window.open(url, '_blank')
+      return
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.storage
       .from(BUCKET)
@@ -77,6 +102,7 @@ export const fichaHistoricaService = {
 
   /** Elimina una ficha (solo admin). */
   async eliminar(ficha: FichaHistorica): Promise<void> {
+    if (porApi()) return borrarArchivo(BUCKET, ficha.path)
     const supabase = getSupabaseClient()
     await supabase.storage.from(BUCKET).remove([ficha.path])
   },

@@ -27,10 +27,13 @@ export function crearMocks() {
   const from = vi.fn<(tabla: string) => unknown>(() => cadena)
   const invoke = vi.fn<(nombre: string, opts?: unknown) => Promise<unknown>>()
   const getUser = vi.fn(async () => ({ data: { user: { id: 'yo' } } }))
-  const cliente = { rpc, from, functions: { invoke }, auth: { getUser } }
+  // Storage: `bucket` son las operaciones de `storage.from(<bucket>)`.
+  const bucket = { upload: vi.fn(), remove: vi.fn(), createSignedUrl: vi.fn(), list: vi.fn() }
+  const storageFrom = vi.fn<(nombre: string) => typeof bucket>(() => bucket)
+  const cliente = { rpc, from, functions: { invoke }, auth: { getUser }, storage: { from: storageFrom } }
 
   return {
-    usaApi, get, post, put, patch, del, rpc, from, invoke, cadena,
+    usaApi, get, post, put, patch, del, rpc, from, invoke, cadena, bucket, storageFrom,
     modApi: { usaApi, api: { get, post, put, patch, delete: del } },
     modSupabase: { getSupabaseClient: () => cliente },
     reiniciar(resultado: Record<string, unknown> = { data: [], error: null }) {
@@ -45,6 +48,7 @@ export function crearMocks() {
       expect(from).not.toHaveBeenCalled()
       expect(rpc).not.toHaveBeenCalled()
       expect(invoke).not.toHaveBeenCalled()
+      expect(storageFrom).not.toHaveBeenCalled()
     },
     sinApi() {
       for (const f of [get, post, put, patch, del]) expect(f).not.toHaveBeenCalled()
