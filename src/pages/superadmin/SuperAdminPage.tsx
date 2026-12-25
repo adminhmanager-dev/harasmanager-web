@@ -1,18 +1,30 @@
 import { useState } from 'react'
-import { LogOut, Building2, Users, Mail, Stethoscope, Activity } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { LogOut, Building2, Users, Mail, Stethoscope, Activity, ChartLine } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import EmpresasTab from './EmpresasTab'
 import UsuariosEmpresaTab from './UsuariosEmpresaTab'
 import VeterinariosTab from './VeterinariosTab'
 import LeadsTab from './LeadsTab'
 import ActividadTab from './ActividadTab'
+import MetricasTab from './MetricasTab'
+import { leerTab, SOLO_API, type Tab } from './tabs'
+import { superAdminService } from '../../services/superAdminService'
 
-type Tab = 'empresas' | 'usuarios' | 'veterinarios' | 'actividad' | 'leads'
+const ETIQUETAS = { metricas: 'Métricas' } as const
+const ICONOS = { metricas: <ChartLine size={13} /> } as const
 
 export default function SuperAdminPage() {
   const { signOut } = useAuth()
-  const [tab, setTab] = useState<Tab>('empresas')
+  const [params, setParams] = useSearchParams()
+  const conApi = superAdminService.conTrazabilidad()
+  const tab = leerTab(params, conApi)
   const [empresaSeleccionada, setEmpresaSeleccionada] = useState<string | null>(null)
+
+  /** Cambiar de pestaña descarta los filtros de la anterior: cada una lee los suyos de la URL. */
+  function setTab(nueva: Tab) {
+    setParams({ tab: nueva })
+  }
 
   function handleGestionarUsuarios(sociedadId: string) {
     setEmpresaSeleccionada(sociedadId)
@@ -49,7 +61,7 @@ export default function SuperAdminPage() {
 
       {/* Tabs */}
       <div className="border-b border-zinc-800 bg-zinc-900">
-        <div className="mx-auto max-w-6xl px-4 flex gap-1">
+        <div className="mx-auto max-w-6xl px-4 flex gap-1 overflow-x-auto">
           <TabButton
             active={tab === 'empresas'}
             icon={<Building2 size={13} />}
@@ -80,6 +92,15 @@ export default function SuperAdminPage() {
             label="Leads"
             onClick={() => setTab('leads')}
           />
+          {conApi && SOLO_API.map((t) => (
+            <TabButton
+              key={t}
+              active={tab === t}
+              icon={ICONOS[t]}
+              label={ETIQUETAS[t]}
+              onClick={() => setTab(t)}
+            />
+          ))}
         </div>
       </div>
 
@@ -94,6 +115,7 @@ export default function SuperAdminPage() {
         {tab === 'veterinarios' && <VeterinariosTab />}
         {tab === 'actividad' && <ActividadTab />}
         {tab === 'leads' && <LeadsTab />}
+        {tab === 'metricas' && <MetricasTab />}
       </main>
     </div>
   )
@@ -108,7 +130,7 @@ function TabButton({ active, icon, label, onClick }: {
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-1.5 px-4 py-3 text-xs font-medium border-b-2 transition-colors ${
+      className={`flex items-center gap-1.5 whitespace-nowrap px-4 py-3 text-xs font-medium border-b-2 transition-colors ${
         active
           ? 'border-emerald-500 text-emerald-400'
           : 'border-transparent text-zinc-500 hover:text-zinc-300'

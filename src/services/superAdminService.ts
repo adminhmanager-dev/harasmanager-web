@@ -136,6 +136,9 @@ async function invocarFuncion(nombre: string, body: Record<string, unknown>): Pr
 // ── Servicio ──────────────────────────────────────────────────────────────────
 
 export const superAdminService = {
+  /** ¿Están métricas, auditoría y seguridad? Solo existen en la API (WEB-061 a 063). */
+  conTrazabilidad: (): boolean => porApi(),
+
   // ── Empresas ─────────────────────────────────────────────────────────────────
 
   async listarEmpresas(): Promise<EmpresaStats[]> {
