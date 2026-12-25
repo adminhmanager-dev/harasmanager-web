@@ -1,5 +1,6 @@
 import { CheckCircle2, XCircle, X } from 'lucide-react'
 import { useToastStore } from '../../store/toastStore'
+import CodigoSoporte from './CodigoSoporte'
 
 export default function ToastContainer() {
   const toasts = useToastStore((s) => s.toasts)
@@ -24,7 +25,10 @@ export default function ToastContainer() {
           ) : (
             <XCircle size={16} className="shrink-0 mt-0.5" />
           )}
-          <p className="flex-1 min-w-0">{t.message}</p>
+          <div className="flex-1 min-w-0">
+            <p>{t.message}</p>
+            {t.codigo && <CodigoSoporte codigo={t.codigo} />}
+          </div>
           <button
             onClick={() => dismissToast(t.id)}
             className="shrink-0 opacity-60 hover:opacity-100"

@@ -4,7 +4,7 @@ import { superAdminService, type VeterinarioAcceso } from '../../services/superA
 import { listarModulos } from '../../services/moduloService'
 import { vetLimiteService } from '../../services/vetLimiteService'
 import { useToastStore } from '../../store/toastStore'
-import { mensajeError } from '../../utils/error'
+import { codigoSoporte, mensajeError } from '../../utils/error'
 import type { Modulo, ModuloCodigo } from '../../types/modulo'
 import Spinner from '../../components/ui/Spinner'
 
@@ -83,7 +83,7 @@ export default function VeterinariosTab() {
       setVeterinarios(vets)
       setCatalogo(mods.filter((m) => MODULOS_VETERINARIO.includes(m.codigo)))
     } catch (e) {
-      pushToast('error', mensajeError(e, 'No se pudieron cargar los veterinarios.'))
+      pushToast('error', mensajeError(e, 'No se pudieron cargar los veterinarios.'), codigoSoporte(e))
     } finally {
       setLoading(false)
     }
@@ -101,7 +101,7 @@ export default function VeterinariosTab() {
       await recargar()
       pushToast('success', 'Acceso actualizado.')
     } catch (e) {
-      pushToast('error', mensajeError(e, 'No se pudo actualizar el acceso.'))
+      pushToast('error', mensajeError(e, 'No se pudo actualizar el acceso.'), codigoSoporte(e))
     } finally {
       setMutando(null)
     }
@@ -118,7 +118,7 @@ export default function VeterinariosTab() {
       await recargar()
       pushToast('success', activar ? 'Suscripción activada.' : 'Suscripción desactivada.')
     } catch (e) {
-      pushToast('error', mensajeError(e, 'No se pudo actualizar la suscripción.'))
+      pushToast('error', mensajeError(e, 'No se pudo actualizar la suscripción.'), codigoSoporte(e))
     } finally {
       setMutando(null)
     }
@@ -136,7 +136,7 @@ export default function VeterinariosTab() {
     } catch (e) {
       // El mensaje de la función enumera qué impide el borrado, así que se
       // muestra tal cual y el modal queda abierto para poder leerlo.
-      pushToast('error', mensajeError(e, 'No se pudo eliminar el veterinario.'))
+      pushToast('error', mensajeError(e, 'No se pudo eliminar el veterinario.'), codigoSoporte(e))
     } finally {
       setEliminando(false)
     }

@@ -3,7 +3,7 @@ import { FlaskConical, Lock } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import { useAuthStore } from '../../store/authStore'
 import { useToastStore } from '../../store/toastStore'
-import { mensajeError } from '../../utils/error'
+import { codigoSoporte, mensajeError } from '../../utils/error'
 import {
   listarModulos,
   listarAccesoMembresiasPorModulo,
@@ -30,7 +30,7 @@ export default function PermisosCentroTab() {
   useEffect(() => {
     listarModulos()
       .then(setCatalogo)
-      .catch((e) => pushToast('error', mensajeError(e, 'No se pudo cargar el catálogo de módulos.')))
+      .catch((e) => pushToast('error', mensajeError(e, 'No se pudo cargar el catálogo de módulos.'), codigoSoporte(e)))
       .finally(() => setLoadingCatalogo(false))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -73,7 +73,7 @@ function ModuloPermisosSection({ sociedadId, modulo }: { sociedadId: string; mod
       const data = await listarAccesoMembresiasPorModulo(sociedadId, modulo.codigo)
       setUsuarios(data)
     } catch (e) {
-      pushToast('error', mensajeError(e, `No se pudieron cargar los permisos de ${modulo.nombre}.`))
+      pushToast('error', mensajeError(e, `No se pudieron cargar los permisos de ${modulo.nombre}.`), codigoSoporte(e))
     } finally {
       setLoading(false)
     }
@@ -93,7 +93,7 @@ function ModuloPermisosSection({ sociedadId, modulo }: { sociedadId: string; mod
       pushToast('success', 'Acceso actualizado.')
       await cargar()
     } catch (e) {
-      pushToast('error', mensajeError(e, 'No se pudo actualizar el acceso.'))
+      pushToast('error', mensajeError(e, 'No se pudo actualizar el acceso.'), codigoSoporte(e))
     } finally {
       setToggling(null)
     }
