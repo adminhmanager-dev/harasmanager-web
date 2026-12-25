@@ -14,7 +14,25 @@ export interface Perfil {
   matricula: string | null
 }
 
+/** Con qué arranca la app: el rol global y, si es miembro de alguna, la sociedad más antigua. */
+export interface SesionInicial {
+  rolGlobal: string | null
+  sociedad: { id: string; nombre: string; activa: boolean } | null
+  rolSociedad: string | null
+}
+
 export const perfilService = {
+  /** Solo por la API (WEB-030); el camino Supabase vive en `useAuth.cargarPerfilProd` hasta WEB-050. */
+  async obtenerSesion(): Promise<SesionInicial> {
+    const { rol, membresias } = await api.get<Api<'GET', '/me'>>('/me')
+    const m = membresias.at(0) // vienen ordenadas por antigüedad
+    return {
+      rolGlobal: rol,
+      sociedad: m ? { id: m.sociedad_id, nombre: m.sociedad_nombre, activa: m.sociedad_activa } : null,
+      rolSociedad: m?.rol ?? null,
+    }
+  },
+
   /** Perfil del usuario logueado. La RLS ya limita el SELECT a `id = auth.uid()`. */
   async obtenerMio(usuarioId: string): Promise<Perfil> {
     if (usaApi('sociedades')) return api.get<Api<'GET', '/me/perfil'>>('/me/perfil')

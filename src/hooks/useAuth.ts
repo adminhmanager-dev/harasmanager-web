@@ -1,13 +1,15 @@
 import { useEffect } from 'react'
+import { usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
 import { useAuthStore } from '../store/authStore'
 import { getMisAccesos } from '../services/moduloService'
+import { perfilService } from '../services/perfilService'
 import { tieneAccesoModulo } from '../utils/modulos'
 import type { ModuloCodigo } from '../types/modulo'
 
 // Carga el perfil desde Supabase y configura el store según el rol del usuario.
 // Solo corre si rol todavía no fue cargado (evita llamadas redundantes en remounts).
-async function cargarPerfilProd(
+export async function cargarPerfilProd(
   userId: string,
   supabase: ReturnType<typeof getSupabaseClient>
 ) {
@@ -15,6 +17,11 @@ async function cargarPerfilProd(
   if (store.rol !== null) return // ya cargado, no repetir
 
   try {
+    if (usaApi('sociedades')) {
+      await cargarPerfilApi()
+      return
+    }
+
     const { data: perfil } = await supabase
       .from('usuario')
       .select('rol')
@@ -66,6 +73,30 @@ async function cargarPerfilProd(
     // sin perfil, la UI se veía logueada pero las queries salían como anon.
     store.clear()
   }
+}
+
+/**
+ * WEB-030: lo mismo con `GET /me` y `GET /me/modulos` en paralelo (un solo viaje, antes tres en serie).
+ * Los módulos se setean antes que el rol y la sociedad: `RequireModulo` mira el store apenas hay perfil.
+ */
+async function cargarPerfilApi() {
+  const store = useAuthStore.getState()
+  const [{ rolGlobal, sociedad, rolSociedad }, modulos] = await Promise.all([
+    perfilService.obtenerSesion(),
+    getMisAccesos().catch(() => ({})),
+  ])
+
+  if (rolGlobal === 'superadmin') {
+    store.setRolSuperAdmin()
+    return
+  }
+  store.setModulos(modulos)
+  if (rolGlobal === 'veterinario') {
+    store.setRolVeterinario()
+    return
+  }
+  store.setSociedadActiva(sociedad, rolSociedad)
+  store.setLoading(false)
 }
 
 /**
