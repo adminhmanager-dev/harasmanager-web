@@ -260,8 +260,18 @@ export const caballoService = {
 
   /** Hijos de un caballo (donde es padre_id o madre_id). Incluye dados de baja. */
   async listarDescendencia(caballoId: string): Promise<Caballo[]> {
-    // Sigue por Supabase con el flag prendido: `DescendienteOut` trae `padre_id`/`madre_id` pero
-    // no sus nombres, y la pantalla Descendencia los muestra (`h.padre.nombre`). Falta en la API.
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/caballos/{caballo_id}/descendencia'>>(`/caballos/${caballoId}/descendencia`)
+      const progenitor = (id: string | null, nombre: string | null) => (id && nombre ? { id, nombre } : null)
+      return filas.map((c) => ({
+        ...c,
+        cat_raza: c.raza_nombre ? { nombre: c.raza_nombre } : null,
+        cat_pelaje: c.pelaje_nombre ? { nombre: c.pelaje_nombre } : null,
+        campo: c.campo_nombre ? { nombre: c.campo_nombre } : null,
+        padre: progenitor(c.padre_id, c.padre_nombre),
+        madre: progenitor(c.madre_id, c.madre_nombre),
+      })) as unknown as Caballo[]
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('caballo')

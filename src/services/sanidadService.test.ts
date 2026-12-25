@@ -61,9 +61,10 @@ describe('flag prendido', () => {
     await sanidadService.listarTrabajosVet()
     await sanidadService.listarPorCaballo('c1')
     await sanidadService.listarCatalogoGlobales()
+    await sanidadService.listarCatalogo('s1')
     expect(h.get.mock.calls.map((c) => c[0])).toEqual([
       '/sociedades/s1/sanidad/trabajos', '/vet/sanidad/trabajos', '/caballos/c1/sanidad/trabajos',
-      '/catalogos/trabajos-sanitarios',
+      '/catalogos/trabajos-sanitarios', '/sociedades/s1/sanidad/catalogo',
     ])
     h.sinSupabase()
   })

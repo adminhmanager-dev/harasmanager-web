@@ -60,11 +60,11 @@ function agruparPorDuenio(caballos: CaballoDelPlan[]): Map<string, string[]> {
 export const contarDuenios = (caballos: CaballoDelPlan[]): number => agruparPorDuenio(caballos).size
 
 export const sanidadService = {
-  /**
-   * Catálogo de trabajos: globales + los de la sociedad. Sigue por Supabase con el flag prendido: la
-   * API solo expone los globales y acá se perderían los propios de la empresa.
-   */
+  /** Catálogo de trabajos: globales + los de la sociedad. */
   async listarCatalogo(sociedadId: string): Promise<CatTrabajoSanitario[]> {
+    if (porApi()) {
+      return api.get<Api<'GET', '/sociedades/{sociedad_id}/sanidad/catalogo'>>(`/sociedades/${sociedadId}/sanidad/catalogo`)
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cat_trabajo_sanitario')

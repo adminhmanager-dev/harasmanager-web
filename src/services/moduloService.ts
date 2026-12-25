@@ -5,9 +5,8 @@ import type { Api, ApiBody } from '../types/api'
 import type { ModuloCodigo, AccesoModulo, Modulo } from '../types/modulo'
 
 /**
- * WEB-027. En la API prender módulos es solo del superadmin (API-062), pero el admin de una sociedad
- * también lo hace para su gente (`PermisosCentroTab`): ese caso sigue por Supabase, igual que
- * `listarAccesoMembresiasPorModulo`, hasta que la API tenga el endpoint.
+ * WEB-027. El superadmin prende módulos de empresas, miembros y usuarios (flag `superadmin`); el
+ * admin de una sociedad, solo los de su gente (`PermisosCentroTab`, flag `admin`).
  */
 const porApi = () => usaApi('superadmin') && useAuthStore.getState().rol === 'superadmin'
 
@@ -71,6 +70,11 @@ export async function toggleSociedadModulo(sociedadId: string, moduloCodigo: Mod
 
 export async function toggleMembresiaModulo(membresiaId: string, moduloCodigo: ModuloCodigo, valor: boolean): Promise<void> {
   if (porApi()) return setModulo(`/superadmin/membresias/${membresiaId}`, moduloCodigo, valor)
+  const { rol, sociedadActiva } = useAuthStore.getState()
+  if (usaApi('admin') && rol !== 'superadmin') {
+    if (!sociedadActiva) throw new Error('No hay una sociedad activa.')
+    return setModulo(`/sociedades/${sociedadActiva.id}/membresias/${membresiaId}`, moduloCodigo, valor)
+  }
   const supabase = getSupabaseClient()
   const { error } = await supabase.rpc('set_membresia_modulo', {
     p_membresia_id: membresiaId,
@@ -93,6 +97,14 @@ export async function toggleUsuarioModulo(usuarioId: string, moduloCodigo: Modul
 
 /** Acceso por usuario a un módulo, para todos los miembros activos de una sociedad. */
 export async function listarAccesoMembresiasPorModulo(sociedadId: string, moduloCodigo: ModuloCodigo): Promise<UserAccesoModulo[]> {
+  if (usaApi('admin')) {
+    const filas = await api.get<Api<'GET', '/sociedades/{sociedad_id}/modulos/{codigo}/accesos'>>(
+      `/sociedades/${sociedadId}/modulos/${moduloCodigo}/accesos`,
+    )
+    return filas.map(({ membresia_id, usuario_id, habilitado, ...u }) => ({
+      ...u, id: usuario_id, membresiaId: membresia_id, tieneAcceso: habilitado,
+    }))
+  }
   const supabase = getSupabaseClient()
 
   const { data: modulo, error: errModulo } = await supabase

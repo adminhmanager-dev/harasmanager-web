@@ -230,7 +230,7 @@ export interface paths {
         };
         /**
          * Trabajos Sanitarios
-         * @description Solo los globales. Los de cada sociedad se listan con sanidad (API-058).
+         * @description Solo los globales. Con los propios: `/sociedades/{id}/sanidad/catalogo`.
          */
         get: operations["trabajos_sanitarios_api_v1_catalogos_trabajos_sanitarios_get"];
         put?: never;
@@ -1236,7 +1236,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Reglas */
+        /**
+         * Reglas
+         * @description Las propias, como los plazos: cualquier usuario activo (API-065).
+         */
         get: operations["reglas_api_v1_vet_cria_reglas_get"];
         put?: never;
         /** Crear Regla */
@@ -1833,6 +1836,26 @@ export interface paths {
         };
         /** De Sociedad */
         get: operations["de_sociedad_api_v1_sociedades__sociedad_id__sanidad_trabajos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sociedades/{sociedad_id}/sanidad/catalogo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Catalogo
+         * @description `listarCatalogo`: los trabajos globales más los propios de la sociedad (API-065).
+         */
+        get: operations["catalogo_api_v1_sociedades__sociedad_id__sanidad_catalogo_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2461,6 +2484,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sociedades/{sociedad_id}/modulos/{codigo}/accesos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accesos Modulo
+         * @description Los miembros activos y si tienen prendido el módulo (API-065).
+         */
+        get: operations["accesos_modulo_api_v1_sociedades__sociedad_id__modulos__codigo__accesos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sociedades/{sociedad_id}/membresias/{membresia_id}/modulos/{codigo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Modulo Miembro */
+        put: operations["modulo_miembro_api_v1_sociedades__sociedad_id__membresias__membresia_id__modulos__codigo__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sociedades/{sociedad_id}/accesos-vet": {
         parameters: {
             query?: never;
@@ -2696,6 +2756,30 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/superadmin/veterinarios/{usuario_id}/suscripcion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Activar Suscripcion
+         * @description Membresía a mano, sin cobro ni vencimiento. 409 si hay una viva en MercadoPago.
+         */
+        put: operations["activar_suscripcion_api_v1_superadmin_veterinarios__usuario_id__suscripcion_put"];
+        post?: never;
+        /**
+         * Desactivar Suscripcion
+         * @description La cancela, también en MercadoPago si estaba viva (si eso falla, 502 y no cambia nada).
+         */
+        delete: operations["desactivar_suscripcion_api_v1_superadmin_veterinarios__usuario_id__suscripcion_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3264,6 +3348,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccesoModuloOut
+         * @description Un miembro activo y si tiene prendido el módulo consultado.
+         */
+        AccesoModuloOut: {
+            /**
+             * Membresia Id
+             * Format: uuid
+             */
+            membresia_id: string;
+            /**
+             * Usuario Id
+             * Format: uuid
+             */
+            usuario_id: string;
+            /** Nombre */
+            nombre: string;
+            /** Apellido */
+            apellido: string;
+            /** Email */
+            email: string;
+            /** Rol */
+            rol: string;
+            /** Habilitado */
+            habilitado: boolean;
+        };
         /**
          * AccesoVetOut
          * @description `vet` es null si RLS no deja leer al veterinario (no es miembro de la sociedad).
@@ -4366,8 +4476,12 @@ export interface components {
             prenada: boolean;
             /** Padre Id */
             padre_id: string | null;
+            /** Padre Nombre */
+            padre_nombre: string | null;
             /** Madre Id */
             madre_id: string | null;
+            /** Madre Nombre */
+            madre_nombre: string | null;
             /** Raza Nombre */
             raza_nombre: string | null;
             /** Pelaje Nombre */
@@ -6009,6 +6123,10 @@ export interface components {
          * @description `actualizarRegistro` del front (solo el autor). No re-genera recordatorios.
          */
         RegistroPatch: {
+            /** Fecha */
+            fecha?: string | null;
+            /** Caballo Id */
+            caballo_id?: string | null;
             /** Ovario Izq */
             ovario_izq?: string[] | null;
             /** Ovario Der */
@@ -6023,8 +6141,12 @@ export interface components {
             padrillo_id?: string | null;
             /** Ov Dias */
             ov_dias?: number | null;
+            /** Review Dias */
+            review_dias?: number | null;
             /** Review Desc */
             review_desc?: string | null;
+            /** Fecha Flushing Programada */
+            fecha_flushing_programada?: string | null;
             /** Motivo */
             motivo?: string | null;
             /** Diagnostico */
@@ -11260,6 +11382,39 @@ export interface operations {
             };
         };
     };
+    catalogo_api_v1_sociedades__sociedad_id__sanidad_catalogo_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sociedad_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrabajoSanitarioCatalogoOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     del_vet_api_v1_vet_sanidad_trabajos_get: {
         parameters: {
             query?: never;
@@ -12652,6 +12807,77 @@ export interface operations {
             };
         };
     };
+    accesos_modulo_api_v1_sociedades__sociedad_id__modulos__codigo__accesos_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sociedad_id: string;
+                codigo: "centro_cria" | "polo";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccesoModuloOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modulo_miembro_api_v1_sociedades__sociedad_id__membresias__membresia_id__modulos__codigo__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sociedad_id: string;
+                membresia_id: string;
+                codigo: "centro_cria" | "polo";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuloIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     accesos_vet_api_v1_sociedades__sociedad_id__accesos_vet_get: {
         parameters: {
             query?: never;
@@ -13217,6 +13443,68 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["VeterinarioOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activar_suscripcion_api_v1_superadmin_veterinarios__usuario_id__suscripcion_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                usuario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    desactivar_suscripcion_api_v1_superadmin_veterinarios__usuario_id__suscripcion_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                usuario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
