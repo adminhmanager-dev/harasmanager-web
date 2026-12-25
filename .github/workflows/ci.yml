@@ -25,6 +25,20 @@ jobs:
       - name: Docker build (prod)
         run: docker build --target prod -t harasmanager-web:ci --build-arg VITE_SUPABASE_URL=https://ci.invalid --build-arg VITE_SUPABASE_ANON=ci .
 
+  terraform: # WEB-041: solo valida; el plan y el apply son a mano
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.10"
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+
   # WEB-003: src/types/api.generated.ts tiene que coincidir con el openapi.json del último
   # CI verde de main en harasmanager-api (artefacto `openapi`). El repo api es privado:
   # hace falta el secreto API_REPO_TOKEN (token fine-grained con Actions: read sobre ese repo).

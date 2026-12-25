@@ -1,38 +1,23 @@
-# Proyecto de Vercel y sus variables por ambiente. Opcional: el proyecto ya existe hoy y se
-# puede importar (`terraform import vercel_project.web <id>`). Útil para que los flags por
-# dominio (VITE_API_DOMINIOS) queden versionados y no se cambien a mano en el dashboard.
+# Proyecto de Vercel y sus variables por ambiente (WEB-041). El proyecto ya existe: se importa, no se
+# crea. Pasos en infra/README.md.
 
 terraform {
-  required_version = ">= 1.7"
+  required_version = ">= 1.10" # bloqueo del state en S3 sin DynamoDB (use_lockfile)
+
   required_providers {
     vercel = {
       source  = "vercel/vercel"
-      version = "~> 2.0"
+      version = "~> 5.0"
     }
   }
+
+  # El bucket y las credenciales no están acá: prod.s3.tfbackend.
+  backend "s3" {}
 }
 
 provider "vercel" {
-  # VERCEL_API_TOKEN en el entorno. team = var.vercel_team
+  # VERCEL_API_TOKEN en el entorno.
   team = var.vercel_team
-}
-
-variable "vercel_team" { type = string }
-variable "github_repo" { type = string } # tperezz/harasmanager-web
-variable "supabase_url" { type = string }
-variable "supabase_anon" {
-  type      = string
-  sensitive = true
-}
-variable "api_url_production" { type = string }
-variable "api_url_preview" { type = string }
-variable "api_dominios_production" {
-  type    = string
-  default = ""
-}
-variable "api_dominios_preview" {
-  type    = string
-  default = "*"
 }
 
 resource "vercel_project" "web" {
@@ -44,18 +29,34 @@ resource "vercel_project" "web" {
   }
   build_command   = "npm run build"
   install_command = "npm ci"
+
+  lifecycle {
+    prevent_destroy = true # es el sitio en producción
+  }
 }
 
 locals {
   env = {
-    VITE_SUPABASE_URL  = { production = var.supabase_url, preview = var.supabase_url }
-    VITE_SUPABASE_ANON = { production = var.supabase_anon, preview = var.supabase_anon }
-    VITE_API_URL       = { production = var.api_url_production, preview = var.api_url_preview }
-    VITE_API_DOMINIOS  = { production = var.api_dominios_production, preview = var.api_dominios_preview }
+    production = {
+      VITE_SUPABASE_URL  = var.supabase_url_production
+      VITE_SUPABASE_ANON = var.supabase_anon_production
+      VITE_API_URL       = var.api_url_production
+      VITE_API_DOMINIOS  = var.api_dominios_production
+    }
+    # Otro Supabase: la API de staging rechaza los tokens de producción, y un preview no tiene que
+    # poder escribir en los datos reales.
+    preview = {
+      VITE_SUPABASE_URL  = var.supabase_url_preview
+      VITE_SUPABASE_ANON = var.supabase_anon_preview
+      VITE_API_URL       = var.api_url_preview
+      VITE_API_DOMINIOS  = var.api_dominios_preview
+    }
   }
+
+  # Las vacías no se cargan: para la app es lo mismo que no estén.
   env_flat = merge([
-    for k, v in local.env : {
-      for target, value in v : "${k}-${target}" => { key = k, target = target, value = value }
+    for target, vars in local.env : {
+      for k, v in vars : "${k}-${target}" => { key = k, target = target, value = v } if v != ""
     }
   ]...)
 }
@@ -66,7 +67,11 @@ resource "vercel_project_environment_variable" "env" {
   key        = each.value.key
   value      = each.value.value
   target     = [each.value.target]
-  sensitive  = each.value.key == "VITE_SUPABASE_ANON"
+  # Todo lo VITE_* termina en el JavaScript público. Marcarlo sensible no lo protege y haría que el
+  # plan nunca quede limpio (Vercel no devuelve el valor al importar).
+  sensitive = false
 }
 
-output "project_id" { value = vercel_project.web.id }
+output "project_id" {
+  value = vercel_project.web.id
+}
