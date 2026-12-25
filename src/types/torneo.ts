@@ -26,7 +26,7 @@ export interface Torneo {
   notas:        string | null
   creado_por:   string | null
   created_at:   string
-  updated_at:   string
+  updated_at?:  string
   // agregados en el cliente
   jugadores?:   TorneoJugador[]
   cantidad_jugadores?: number

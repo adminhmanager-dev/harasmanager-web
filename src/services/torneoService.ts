@@ -1,4 +1,6 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import type { Api, ApiBody, Schema } from '../types/api'
 import { TAG_JUGADOR } from './tagService'
 import type {
   Torneo,
@@ -41,12 +43,24 @@ function mapearCaballo(fila: FilaCaballo): CaballoTorneo {
   }
 }
 
+// WEB-026: con el flag `torneos` todo va por la API (API-059); el tablero es un solo GET.
+const porApi = () => usaApi('torneos')
+
+/** La API no expone `updated_at` (ninguna pantalla lo usa). */
+function aTorneo(t: Schema<'TorneoOut'>): Torneo {
+  return { ...t, estado: t.estado as EstadoTorneo }
+}
+
 const SELECT_CABALLO = 'id, nombre, numero_registro, categoria, cat_pelaje:pelaje_id(nombre), campo:campo_id(nombre)'
 
 export const torneoService = {
   // ── Torneos ────────────────────────────────────────────────────────────────
 
   async listar(sociedadId: string): Promise<Torneo[]> {
+    if (porApi()) {
+      const filas = await api.get<Api<'GET', '/sociedades/{sociedad_id}/torneos'>>(`/sociedades/${sociedadId}/torneos`)
+      return filas.map(aTorneo)
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('torneo')
@@ -68,6 +82,7 @@ export const torneoService = {
   },
 
   async obtener(torneoId: string): Promise<Torneo> {
+    if (porApi()) return aTorneo(await api.get<Api<'GET', '/torneos/{torneo_id}'>>(`/torneos/${torneoId}`))
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('torneo')
@@ -79,6 +94,14 @@ export const torneoService = {
   },
 
   async crear(payload: NuevoTorneoPayload): Promise<Torneo> {
+    if (porApi()) {
+      // Torneo y jugadores en una transacción: por Supabase son dos escrituras y puede quedar a medias.
+      const { sociedad_id, jugadores, ...datos } = payload
+      const body: ApiBody<'POST', '/sociedades/{sociedad_id}/torneos'> = { ...datos, jugadores }
+      return aTorneo(
+        await api.post<Api<'POST', '/sociedades/{sociedad_id}/torneos'>>(`/sociedades/${sociedad_id}/torneos`, body),
+      )
+    }
     const supabase = getSupabaseClient()
     const { data: sesion } = await supabase.auth.getUser()
 
@@ -109,6 +132,10 @@ export const torneoService = {
     torneoId: string,
     cambios: Partial<Pick<Torneo, 'nombre' | 'temporada' | 'fecha_inicio' | 'fecha_fin' | 'estado' | 'notas'>>,
   ): Promise<void> {
+    if (porApi()) {
+      await api.patch(`/torneos/${torneoId}`, cambios satisfies ApiBody<'PATCH', '/torneos/{torneo_id}'>)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase.from('torneo').update(cambios).eq('id', torneoId)
     if (error) throw error
@@ -120,6 +147,10 @@ export const torneoService = {
 
   /** Borra el torneo con sus jugadores y asignaciones (ON DELETE CASCADE). */
   async eliminar(torneoId: string): Promise<void> {
+    if (porApi()) {
+      await api.delete(`/torneos/${torneoId}`)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase.from('torneo').delete().eq('id', torneoId)
     if (error) throw error
@@ -128,6 +159,7 @@ export const torneoService = {
   // ── Jugadores ──────────────────────────────────────────────────────────────
 
   async listarJugadores(torneoId: string): Promise<TorneoJugador[]> {
+    if (porApi()) return api.get<Api<'GET', '/torneos/{torneo_id}/jugadores'>>(`/torneos/${torneoId}/jugadores`)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('torneo_jugador')
@@ -141,6 +173,11 @@ export const torneoService = {
 
   async agregarJugadores(torneoId: string, jugadores: NuevoJugadorPayload[]): Promise<void> {
     if (jugadores.length === 0) return
+    if (porApi()) {
+      const body: ApiBody<'POST', '/torneos/{torneo_id}/jugadores'> = { jugadores }
+      await api.post(`/torneos/${torneoId}/jugadores`, body)
+      return
+    }
     const supabase = getSupabaseClient()
 
     // El orden arranca después del último jugador ya cargado, así el agregado
@@ -167,9 +204,13 @@ export const torneoService = {
   },
 
   /** Saca al jugador del torneo; sus asignaciones vuelven a disponibles. */
-  async quitarJugador(jugadorId: string): Promise<void> {
+  async quitarJugador(torneoId: string, jugadorId: string): Promise<void> {
+    if (porApi()) {
+      await api.delete(`/torneos/${torneoId}/jugadores/${jugadorId}`)
+      return
+    }
     const supabase = getSupabaseClient()
-    const { error } = await supabase.from('torneo_jugador').delete().eq('id', jugadorId)
+    const { error } = await supabase.from('torneo_jugador').delete().eq('id', jugadorId).eq('torneo_id', torneoId)
     if (error) throw error
   },
 
@@ -180,6 +221,10 @@ export const torneoService = {
    * torneo + columnas + caballos disponibles.
    */
   async cargarTablero(torneoId: string): Promise<TableroTorneo> {
+    if (porApi()) {
+      const t = await api.get<Api<'GET', '/torneos/{torneo_id}/tablero'>>(`/torneos/${torneoId}/tablero`)
+      return { torneo: aTorneo(t.torneo), jugadores: t.jugadores, disponibles: t.disponibles, porJugador: t.por_jugador }
+    }
     const supabase = getSupabaseClient()
 
     const torneo = await this.obtener(torneoId)
@@ -212,6 +257,8 @@ export const torneoService = {
   },
 
   /**
+   * Solo camino Supabase (lo usa `cargarTablero`; por la API ya viene en el tablero).
+   *
    * Caballos elegibles para un torneo: activos, de la sociedad y con el tag
    * "Jugador". Es la lista de origen de la columna "Disponibles" — el filtro de
    * los ya asignados lo aplica `cargarTablero`.
@@ -251,6 +298,14 @@ export const torneoService = {
     jugadorId: string | null,
     caballoIds: string[],
   ): Promise<void> {
+    if (porApi()) {
+      const ruta = jugadorId
+        ? `/torneos/${torneoId}/jugadores/${jugadorId}/caballos`
+        : `/torneos/${torneoId}/disponibles`
+      const body: ApiBody<'PUT', '/torneos/{torneo_id}/disponibles'> = { caballo_ids: caballoIds }
+      await api.put(ruta, body)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase.rpc('guardar_asignaciones_torneo', {
       p_torneo_id:   torneoId,
