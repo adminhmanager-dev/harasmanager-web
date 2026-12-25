@@ -86,6 +86,7 @@ function CrearUsuarioModal({ sociedadNombre, sociedadId, onClose, onCreado, cata
   const [errors, setErrors] = useState<Partial<Record<keyof typeof form | 'confirmar', string>>>({})
   const [submitting, setSubmitting] = useState(false)
   const [errorGlobal, setErrorGlobal] = useState('')
+  const porInvitacion = superAdminService.altaPorInvitacion()
 
   function setField(field: keyof typeof form, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }))
@@ -98,9 +99,11 @@ function CrearUsuarioModal({ sociedadNombre, sociedadId, onClose, onCreado, cata
     if (!form.apellido.trim()) e.apellido = 'Requerido'
     if (!form.email.trim())    e.email    = 'Requerido'
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = 'Email inválido'
-    if (!form.password)              e.password  = 'Requerido'
-    else if (form.password.length < 8) e.password = 'Mínimo 8 caracteres'
-    if (form.password && confirmar !== form.password) e.confirmar = 'Las contraseñas no coinciden'
+    if (!porInvitacion) {
+      if (!form.password)              e.password  = 'Requerido'
+      else if (form.password.length < 8) e.password = 'Mínimo 8 caracteres'
+      if (form.password && confirmar !== form.password) e.confirmar = 'Las contraseñas no coinciden'
+    }
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -156,20 +159,28 @@ function CrearUsuarioModal({ sociedadNombre, sociedadId, onClose, onCreado, cata
             {errors.email && <p className="text-[10px] text-rose-400">{errors.email}</p>}
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-400">Contraseña</label>
-            <PasswordInput value={form.password} onChange={(v) => setField('password', v)} placeholder="Mínimo 8 caracteres" error={errors.password} />
-          </div>
+          {porInvitacion ? (
+            <p className="text-[11px] text-zinc-500">
+              Le llega un mail de invitación para elegir su contraseña. Si ya tiene usuario, solo se suma a la empresa.
+            </p>
+          ) : (
+            <>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-400">Contraseña</label>
+              <PasswordInput value={form.password} onChange={(v) => setField('password', v)} placeholder="Mínimo 8 caracteres" error={errors.password} />
+            </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-zinc-400">Confirmar contraseña</label>
-            <PasswordInput
-              value={confirmar}
-              onChange={(v) => { setConfirmar(v); setErrors((prev) => ({ ...prev, confirmar: undefined })) }}
-              placeholder="Repetí la contraseña"
-              error={errors.confirmar}
-            />
-          </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-zinc-400">Confirmar contraseña</label>
+              <PasswordInput
+                value={confirmar}
+                onChange={(v) => { setConfirmar(v); setErrors((prev) => ({ ...prev, confirmar: undefined })) }}
+                placeholder="Repetí la contraseña"
+                error={errors.confirmar}
+              />
+            </div>
+            </>
+          )}
 
           <div className="space-y-1">
             <label className="text-xs font-medium text-zinc-400">Rol</label>

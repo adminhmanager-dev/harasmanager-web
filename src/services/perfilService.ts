@@ -1,4 +1,6 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import type { Api } from '../types/api'
 
 export interface Perfil {
   id: string
@@ -15,6 +17,7 @@ export interface Perfil {
 export const perfilService = {
   /** Perfil del usuario logueado. La RLS ya limita el SELECT a `id = auth.uid()`. */
   async obtenerMio(usuarioId: string): Promise<Perfil> {
+    if (usaApi('sociedades')) return api.get<Api<'GET', '/me/perfil'>>('/me/perfil')
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('usuario')

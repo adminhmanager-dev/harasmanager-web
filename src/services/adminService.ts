@@ -1,4 +1,20 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import { useAuthStore } from '../store/authStore'
+import type { Api, ApiBody } from '../types/api'
+
+// WEB-027: `sociedades` para los miembros y `admin` para los accesos de veterinario (API-061).
+// `getVeterinariosPlataforma` sigue por Supabase: la API no tiene un listado de vets de la plataforma.
+
+/** Los accesos cuelgan de la sociedad en la API; las pantallas siempre operan sobre la activa. */
+function sociedadActual(): string {
+  const id = useAuthStore.getState().sociedadActiva?.id
+  if (!id) throw new Error('No hay una sociedad activa.')
+  return id
+}
+
+/** La RLS puede ocultar el perfil del veterinario; el acceso se lista igual, para poder revocarlo. */
+const VET_DESCONOCIDO = { nombre: 'Veterinario', apellido: '', email: '' }
 
 export interface VeterinarioPlataforma {
   id: string
@@ -43,6 +59,10 @@ export interface NuevoAccesoPayload {
 // ── Usuarios ─────────────────────────────────────────────────────────────────
 
 export async function getUsuarios(_sociedadId: string): Promise<UsuarioAdmin[]> {
+  if (usaApi('sociedades')) {
+    const filas = await api.get<Api<'GET', '/sociedades/{sociedad_id}/miembros'>>(`/sociedades/${_sociedadId}/miembros`)
+    return filas.map(({ membresia_id: _m, telefono, ...u }) => ({ ...u, telefono: telefono ?? undefined }))
+  }
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('membresia')
@@ -76,6 +96,14 @@ export async function getUsuarios(_sociedadId: string): Promise<UsuarioAdmin[]> 
 // ── Accesos veterinario ───────────────────────────────────────────────────────
 
 export async function getAccesosVet(_sociedadId: string): Promise<AccesoVet[]> {
+  if (usaApi('admin')) {
+    const filas = await api.get<Api<'GET', '/sociedades/{sociedad_id}/accesos-vet'>>(`/sociedades/${_sociedadId}/accesos-vet`)
+    return filas.map((a) => ({
+      ...a,
+      vet: a.vet ?? VET_DESCONOCIDO,
+      caballo: { nombre: a.caballo.nombre, numero_registro: a.caballo.numero_registro ?? undefined },
+    }))
+  }
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('acceso_vet')
@@ -101,6 +129,7 @@ export async function getAccesosVet(_sociedadId: string): Promise<AccesoVet[]> {
 }
 
 export async function revocarAcceso(accesoId: string): Promise<void> {
+  if (usaApi('admin')) return revocarAccesosBulk([accesoId])
   const supabase = getSupabaseClient()
   const { error } = await supabase
     .from('acceso_vet')
@@ -110,6 +139,11 @@ export async function revocarAcceso(accesoId: string): Promise<void> {
 }
 
 export async function revocarAccesosBulk(ids: string[]): Promise<void> {
+  if (usaApi('admin')) {
+    const body: ApiBody<'POST', '/sociedades/{sociedad_id}/accesos-vet/revocar'> = { ids }
+    await api.post(`/sociedades/${sociedadActual()}/accesos-vet/revocar`, body) // todo o nada
+    return
+  }
   await Promise.all(ids.map((id) => revocarAcceso(id)))
 }
 
@@ -118,6 +152,12 @@ export async function otorgarAccesosBulk(
   caballoIds: string[],
   otorgadoPor: string
 ): Promise<void> {
+  if (usaApi('admin')) {
+    // `otorgado_por` lo pone la API desde el token.
+    const body: ApiBody<'POST', '/sociedades/{sociedad_id}/accesos-vet'> = { vet_id: vetId, caballo_ids: caballoIds }
+    await api.post(`/sociedades/${sociedadActual()}/accesos-vet`, body)
+    return
+  }
   await Promise.all(caballoIds.map((id) => otorgarAcceso({ vet_id: vetId, caballo_id: id }, otorgadoPor)))
 }
 
@@ -125,6 +165,7 @@ export async function otorgarAcceso(
   payload: NuevoAccesoPayload,
   otorgadoPor: string
 ): Promise<void> {
+  if (usaApi('admin')) return otorgarAccesosBulk(payload.vet_id, [payload.caballo_id], otorgadoPor)
   const supabase = getSupabaseClient()
   const { error } = await supabase.from('acceso_vet').upsert({
     vet_id: payload.vet_id,
@@ -146,6 +187,12 @@ export interface AccesoVetSociedad {
 }
 
 export async function getAccesosTotales(sociedadId: string): Promise<AccesoVetSociedad[]> {
+  if (usaApi('admin')) {
+    const filas = await api.get<Api<'GET', '/sociedades/{sociedad_id}/accesos-vet-sociedad'>>(
+      `/sociedades/${sociedadId}/accesos-vet-sociedad`,
+    )
+    return filas.map((a) => ({ ...a, vet: a.vet ?? VET_DESCONOCIDO }))
+  }
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('acceso_vet_sociedad')
@@ -174,6 +221,11 @@ export async function otorgarAccesoTotal(
   sociedadId: string,
   otorgadoPor: string
 ): Promise<void> {
+  if (usaApi('admin')) {
+    const body: ApiBody<'POST', '/sociedades/{sociedad_id}/accesos-vet-sociedad'> = { vet_id: vetId }
+    await api.post(`/sociedades/${sociedadId}/accesos-vet-sociedad`, body)
+    return
+  }
   const supabase = getSupabaseClient()
   const { error } = await supabase.from('acceso_vet_sociedad').upsert({
     vet_id: vetId,
@@ -185,6 +237,10 @@ export async function otorgarAccesoTotal(
 }
 
 export async function revocarAccesoTotal(accesoId: string): Promise<void> {
+  if (usaApi('admin')) {
+    await api.delete(`/sociedades/${sociedadActual()}/accesos-vet-sociedad/${accesoId}`)
+    return
+  }
   const supabase = getSupabaseClient()
   const { error } = await supabase
     .from('acceso_vet_sociedad')

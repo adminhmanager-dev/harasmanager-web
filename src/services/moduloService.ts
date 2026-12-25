@@ -1,5 +1,30 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import { useAuthStore } from '../store/authStore'
+import type { Api, ApiBody } from '../types/api'
 import type { ModuloCodigo, AccesoModulo, Modulo } from '../types/modulo'
+
+/**
+ * WEB-027. En la API prender módulos es solo del superadmin (API-062), pero el admin de una sociedad
+ * también lo hace para su gente (`PermisosCentroTab`): ese caso sigue por Supabase, igual que
+ * `listarAccesoMembresiasPorModulo`, hasta que la API tenga el endpoint.
+ */
+const porApi = () => usaApi('superadmin') && useAuthStore.getState().rol === 'superadmin'
+
+async function setModulo(recurso: string, codigo: ModuloCodigo, habilitado: boolean): Promise<void> {
+  const body: ApiBody<'PUT', '/superadmin/sociedades/{sociedad_id}/modulos/{codigo}'> = { habilitado }
+  await api.put(`${recurso}/modulos/${codigo}`, body)
+}
+
+type FilaAcceso = { modulo_codigo: string; org_habilitado: boolean; usuario_habilitado: boolean }
+
+function aAccesos(filas: FilaAcceso[]): Partial<Record<ModuloCodigo, AccesoModulo>> {
+  const result: Partial<Record<ModuloCodigo, AccesoModulo>> = {}
+  for (const row of filas) {
+    result[row.modulo_codigo as ModuloCodigo] = { org: row.org_habilitado, usuario: row.usuario_habilitado }
+  }
+  return result
+}
 
 export interface UserAccesoModulo {
   id: string          // usuario_id
@@ -12,6 +37,9 @@ export interface UserAccesoModulo {
 }
 
 export async function listarModulos(): Promise<Modulo[]> {
+  if (usaApi('sociedades')) {
+    return (await api.get<Api<'GET', '/catalogos/modulos'>>('/catalogos/modulos')) as Modulo[]
+  }
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('cat_modulo')
@@ -23,17 +51,15 @@ export async function listarModulos(): Promise<Modulo[]> {
 }
 
 export async function getMisAccesos(): Promise<Partial<Record<ModuloCodigo, AccesoModulo>>> {
+  if (usaApi('sociedades')) return aAccesos(await api.get<Api<'GET', '/me/modulos'>>('/me/modulos'))
   const supabase = getSupabaseClient()
   const { data, error } = await supabase.rpc('get_mis_accesos_modulo')
   if (error) throw error
-  const result: Partial<Record<ModuloCodigo, AccesoModulo>> = {}
-  for (const row of (data ?? []) as { modulo_codigo: string; org_habilitado: boolean; usuario_habilitado: boolean }[]) {
-    result[row.modulo_codigo as ModuloCodigo] = { org: row.org_habilitado, usuario: row.usuario_habilitado }
-  }
-  return result
+  return aAccesos((data ?? []) as FilaAcceso[])
 }
 
 export async function toggleSociedadModulo(sociedadId: string, moduloCodigo: ModuloCodigo, valor: boolean): Promise<void> {
+  if (porApi()) return setModulo(`/superadmin/sociedades/${sociedadId}`, moduloCodigo, valor)
   const supabase = getSupabaseClient()
   const { error } = await supabase.rpc('set_sociedad_modulo', {
     p_sociedad_id: sociedadId,
@@ -44,6 +70,7 @@ export async function toggleSociedadModulo(sociedadId: string, moduloCodigo: Mod
 }
 
 export async function toggleMembresiaModulo(membresiaId: string, moduloCodigo: ModuloCodigo, valor: boolean): Promise<void> {
+  if (porApi()) return setModulo(`/superadmin/membresias/${membresiaId}`, moduloCodigo, valor)
   const supabase = getSupabaseClient()
   const { error } = await supabase.rpc('set_membresia_modulo', {
     p_membresia_id: membresiaId,
@@ -54,6 +81,7 @@ export async function toggleMembresiaModulo(membresiaId: string, moduloCodigo: M
 }
 
 export async function toggleUsuarioModulo(usuarioId: string, moduloCodigo: ModuloCodigo, valor: boolean): Promise<void> {
+  if (porApi()) return setModulo(`/superadmin/usuarios/${usuarioId}`, moduloCodigo, valor)
   const supabase = getSupabaseClient()
   const { error } = await supabase.rpc('set_usuario_modulo', {
     p_usuario_id: usuarioId,
