@@ -1,4 +1,10 @@
+import { api, usaApi } from '../lib/api'
 import { getSupabaseClient } from '../lib/supabase'
+import type { Api } from '../types/api'
+
+const porApi = () => usaApi('suscripcion')
+/** Plan vigente y suscripción propia: la API los da juntos. */
+const leer = () => api.get<Api<'GET', '/vet/suscripcion'>>('/vet/suscripcion')
 
 /** Plan de membresía vigente. El precio vive en la base, no en el código. */
 export interface PlanSuscripcionVet {
@@ -71,6 +77,7 @@ async function detalleDelError(error: unknown, fallback: string): Promise<string
 export const suscripcionVetService = {
   /** Devuelve null si todavía no hay plan configurado. */
   async planVigente(): Promise<PlanSuscripcionVet | null> {
+    if (porApi()) return (await leer()).plan
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('plan_suscripcion_vet')
@@ -88,6 +95,7 @@ export const suscripcionVetService = {
    * filas y `maybeSingle()` fallaría.
    */
   async miSuscripcion(): Promise<SuscripcionVet | null> {
+    if (porApi()) return (await leer()).suscripcion
     const supabase = getSupabaseClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return null
@@ -107,6 +115,9 @@ export const suscripcionVetService = {
    * que pueda usarse para pagar en nombre de otro.
    */
   async iniciarCheckout(): Promise<string> {
+    if (porApi()) {
+      return (await api.post<Api<'POST', '/vet/suscripcion/checkout'>>('/vet/suscripcion/checkout')).init_point
+    }
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.functions.invoke('crear-suscripcion-vet')
 
@@ -122,6 +133,7 @@ export const suscripcionVetService = {
    * vet conserva la membresía hasta la fecha que ya pagó.
    */
   async cancelar(): Promise<void> {
+    if (porApi()) return api.delete<void>('/vet/suscripcion')
     const supabase = getSupabaseClient()
     const { error } = await supabase.functions.invoke('cancelar-suscripcion-vet')
     if (error) throw new Error(await detalleDelError(error, 'No se pudo cancelar la membresía.'))
