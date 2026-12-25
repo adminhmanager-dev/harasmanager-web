@@ -68,17 +68,6 @@ const SELECT_EMBRION_SEGUIMIENTO = `
 
 const porApi = () => usaApi('cria')
 
-/**
- * Plazos, acciones y reglas propias. Los endpoints `/vet/*` son solo para `usuario.rol =
- * 'veterinario'` (sin sociedad activa); la RPC legada también le contesta los defaults a un admin o
- * a un veterinario de planta, y el store los necesita para abrir el módulo. Ellos siguen por
- * Supabase hasta que la API abra esa lectura.
- */
-const configPorApi = () => {
-  const { rol, sociedadActiva } = useAuthStore.getState()
-  return porApi() && rol === 'veterinario' && !sociedadActiva
-}
-
 /** Estas filas son siempre del usuario autenticado: la API no repite el id. */
 const conMiId = <T extends object>(fila: T): T & { veterinario_id: string } => ({
   ...fila,
@@ -101,27 +90,12 @@ const animalVet = (c: Schema<'CaballoVetOut'>) => {
   }
 }
 
-/**
- * `PATCH /cria/registros/{id}` no acepta fecha, animal, días de revisión ni fecha de flushing. Si la
- * edición los cambió se avisa antes de guardar: ignorarlos daría por bueno un cambio perdido.
- */
 async function actualizarRegistroApi(id: string, payload: Partial<NuevoRegistroCriaPayload>): Promise<void> {
-  const actual = await api.get<Api<'GET', '/cria/registros/{registro_id}'>>(`/cria/registros/${id}`)
-  const fijos = [
-    ['fecha', 'la fecha'],
-    ['caballo_id', 'el animal'],
-    ['review_dias', 'los días de revisión'],
-    ['fecha_flushing_programada', 'la fecha de flushing'],
-  ] as const
-  const cambiados = fijos
-    .filter(([campo]) => payload[campo] !== undefined && (payload[campo] ?? null) !== (actual[campo] ?? null))
-    .map(([, nombre]) => nombre)
-  if (cambiados.length > 0) {
-    throw new Error(
-      `No se puede cambiar ${cambiados.join(', ')} de un registro ya cargado. Eliminalo y volvé a cargarlo.`,
-    )
-  }
   const body: ApiBody<'PATCH', '/cria/registros/{registro_id}'> = {
+    fecha: payload.fecha,
+    caballo_id: payload.caballo_id,
+    review_dias: payload.review_dias,
+    fecha_flushing_programada: payload.fecha_flushing_programada,
     ovario_izq: payload.ovario_izq,
     ovario_der: payload.ovario_der,
     utero: payload.utero,
@@ -1145,7 +1119,7 @@ export const crianzaService = {
 
   /** Chips activos del vet autenticado. Para el selector del registro. */
   async listarMisChips(): Promise<CatChipObs[]> {
-    if (configPorApi()) return (await api.get<Api<'GET', '/vet/acciones'>>('/vet/acciones')).map(conMiId)
+    if (porApi()) return (await api.get<Api<'GET', '/vet/acciones'>>('/vet/acciones')).map(conMiId)
     const supabase = getSupabaseClient()
     const { data, error } = await supabase
       .from('cat_chip_obs')
@@ -1158,7 +1132,7 @@ export const crianzaService = {
 
   /** Todos los chips del vet autenticado, incluidos los sacados (configuración). */
   async listarMisChipsConInactivos(): Promise<CatChipObs[]> {
-    if (configPorApi()) {
+    if (porApi()) {
       return (await api.get<Api<'GET', '/vet/acciones'>>('/vet/acciones?incluir_inactivas=true')).map(conMiId)
     }
     const supabase = getSupabaseClient()
@@ -1171,7 +1145,7 @@ export const crianzaService = {
   },
 
   async crearChipObs(payload: NuevoCatChipObsPayload): Promise<CatChipObs> {
-    if (configPorApi()) {
+    if (porApi()) {
       const body: ApiBody<'POST', '/vet/acciones'> = { nombre: payload.nombre }
       return conMiId(await api.post<Api<'POST', '/vet/acciones'>>('/vet/acciones', body))
     }
@@ -1187,7 +1161,7 @@ export const crianzaService = {
 
   /** Saca o vuelve a poner un chip en la lista del vet (soft, reversible). */
   async actualizarChipObs(id: string, activo: boolean): Promise<void> {
-    if (configPorApi()) {
+    if (porApi()) {
       const body: ApiBody<'PATCH', '/vet/acciones/{accion_id}'> = { activo }
       await api.patch(`/vet/acciones/${id}`, body)
       return
@@ -1206,7 +1180,7 @@ export const crianzaService = {
   // ── Reglas propias de recordatorios (por veterinario; la RLS filtra por auth.uid()) ──
 
   async listarMisReglas(): Promise<ReglaRecordatorioVet[]> {
-    if (configPorApi()) return (await api.get<Api<'GET', '/vet/cria/reglas'>>('/vet/cria/reglas')).map(conMiId)
+    if (porApi()) return (await api.get<Api<'GET', '/vet/cria/reglas'>>('/vet/cria/reglas')).map(conMiId)
     const { data, error } = await getSupabaseClient()
       .from('cria_regla_recordatorio')
       .select('*')
@@ -1216,7 +1190,7 @@ export const crianzaService = {
   },
 
   async crearRegla(payload: NuevaReglaRecordatorioPayload): Promise<void> {
-    if (configPorApi()) {
+    if (porApi()) {
       const { rol, accion_disparadora, accion_recordatorio, dias } = payload
       const body: ApiBody<'POST', '/vet/cria/reglas'> = { rol, accion_disparadora, accion_recordatorio, dias }
       await api.post('/vet/cria/reglas', body)
@@ -1227,13 +1201,13 @@ export const crianzaService = {
   },
 
   async eliminarRegla(id: string): Promise<void> {
-    if (configPorApi()) return api.delete<void>(`/vet/cria/reglas/${id}`)
+    if (porApi()) return api.delete<void>(`/vet/cria/reglas/${id}`)
     const { error } = await getSupabaseClient().from('cria_regla_recordatorio').delete().eq('id', id)
     if (error) throw error
   },
 
   async getConfiguracionEfectiva(veterinarioId: string): Promise<ConfiguracionCriaEfectiva> {
-    if (configPorApi()) return api.get<ConfiguracionCriaEfectiva>('/vet/plazos')
+    if (porApi()) return api.get<ConfiguracionCriaEfectiva>('/vet/plazos')
     const { data, error } = await getSupabaseClient().rpc('get_configuracion_cria_efectiva', {
       p_veterinario_id: veterinarioId,
     })
@@ -1247,7 +1221,7 @@ export const crianzaService = {
 
   /** Guarda los plazos del vet autenticado (crea la fila la primera vez). */
   async guardarMisPlazos(veterinarioId: string, plazos: PlazosVet): Promise<void> {
-    if (configPorApi()) {
+    if (porApi()) {
       const body: ApiBody<'PUT', '/vet/plazos'> = {
         donante_strelin_a_in: plazos.donante_strelin_a_in,
         donante_in_a_oxi: plazos.donante_in_a_oxi,

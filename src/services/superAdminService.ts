@@ -4,8 +4,7 @@ import type { Api, ApiBody, Schema } from '../types/api'
 import * as moduloService from './moduloService'
 import type { ModuloCodigo } from '../types/modulo'
 
-// WEB-027: con el flag `superadmin` el panel va por la API (API-062). Activar y desactivar la
-// suscripción de un veterinario sigue por Supabase: todavía no tiene endpoint.
+// WEB-027: con el flag `superadmin` el panel va por la API (API-062 y API-065).
 const porApi = () => usaApi('superadmin')
 
 function aEmpresa(e: Schema<'EmpresaOut'>): EmpresaStats {
@@ -398,6 +397,10 @@ export const superAdminService = {
    * recurrente sin registro local.
    */
   async activarSuscripcionVeterinario(usuarioId: string): Promise<void> {
+    if (porApi()) {
+      await api.put(`/superadmin/veterinarios/${usuarioId}/suscripcion`)
+      return
+    }
     const supabase = getSupabaseClient()
     const { data: { user } } = await supabase.auth.getUser()
 
@@ -429,7 +432,12 @@ export const superAdminService = {
     if (error) throw error
   },
 
+  /** Por la API, si había una suscripción viva en MercadoPago también se da de baja allá. */
   async desactivarSuscripcionVeterinario(usuarioId: string): Promise<void> {
+    if (porApi()) {
+      await api.delete(`/superadmin/veterinarios/${usuarioId}/suscripcion`)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase
       .from('suscripcion_veterinario')

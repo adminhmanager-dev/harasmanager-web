@@ -150,8 +150,21 @@ describe('caballoService: listados', () => {
     expect(h.get).toHaveBeenCalledWith('/caballos/c1')
   })
 
-  it('listarDescendencia sigue por Supabase aunque el flag esté prendido', async () => {
+  it('listarDescendencia: arma padre y madre; sin nombre (RLS no lo deja leer) va null', async () => {
     h.usaApi.mockReturnValue(true)
+    h.get.mockResolvedValueOnce([{
+      id: 'h1', nombre: 'Hijo', padre_id: 'p', padre_nombre: 'Rayo', madre_id: 'm', madre_nombre: null,
+      raza_nombre: 'Criollo', pelaje_nombre: null, campo_nombre: null,
+    }])
+    expect((await caballoService.listarDescendencia('c1'))[0]).toMatchObject({
+      padre: { id: 'p', nombre: 'Rayo' }, madre: null, cat_raza: { nombre: 'Criollo' }, cat_pelaje: null, campo: null,
+    })
+    expect(h.get).toHaveBeenCalledWith('/caballos/c1/descendencia')
+    expect(h.from).not.toHaveBeenCalled()
+  })
+
+  it('listarDescendencia con el flag apagado va por Supabase', async () => {
+    h.usaApi.mockReturnValue(false)
     h.cadena.resultado = { data: [], error: null }
     await caballoService.listarDescendencia('c1')
     expect(h.from).toHaveBeenCalledWith('caballo')

@@ -211,21 +211,15 @@ describe('flag prendido: escrituras', () => {
     nadaDeSupabase()
   })
 
-  it('editar registro: manda solo lo que la API acepta', async () => {
-    h.get.mockResolvedValue(registroApi)
-    await crianzaService.actualizarRegistro('r1', { ...nuevoRegistro, observaciones: 'ok' })
+  it('editar registro: manda los campos editables, también fecha, animal y revisión', async () => {
+    await crianzaService.actualizarRegistro('r1', { ...nuevoRegistro, fecha: '2026-12-09', review_dias: null, observaciones: 'ok' })
     const [ruta, body] = h.patch.mock.calls[0]
     expect(ruta).toBe('/cria/registros/r1')
-    expect(body).toMatchObject({ observaciones: 'ok', obs_chips: ['IN'] })
-    for (const campo of ['fecha', 'caballo_id', 'review_dias', 'sociedad_id']) expect(body).not.toHaveProperty(campo)
-  })
-
-  it('editar registro: cambiar un campo que la API no edita avisa y no guarda nada', async () => {
-    h.get.mockResolvedValue(registroApi)
-    await expect(
-      crianzaService.actualizarRegistro('r1', { ...nuevoRegistro, fecha: '2026-12-09', review_dias: null }),
-    ).rejects.toThrow(/la fecha, los días de revisión/)
-    expect(h.patch).not.toHaveBeenCalled()
+    expect(body).toMatchObject({
+      fecha: '2026-12-09', caballo_id: nuevoRegistro.caballo_id, review_dias: null, observaciones: 'ok', obs_chips: ['IN'],
+    })
+    for (const campo of ['sociedad_id', 'veterinario_id']) expect(body).not.toHaveProperty(campo)
+    nadaDeSupabase()
   })
 
   it('ovulación, posponer, estado y edición de recordatorio', async () => {
@@ -352,10 +346,11 @@ describe('configuración propia del veterinario', () => {
     nadaDeSupabase()
   })
 
-  it('admin: la API contestaría 403, así que los plazos siguen por la RPC', async () => {
+  it('admin: también lee sus plazos por la API', async () => {
+    h.auth = ADMIN
     await crianzaService.getConfiguracionEfectiva('adm-1')
-    expect(h.rpc).toHaveBeenCalledWith('get_configuracion_cria_efectiva', { p_veterinario_id: 'adm-1' })
-    expect(h.get).not.toHaveBeenCalled()
+    expect(h.get).toHaveBeenCalledWith('/vet/plazos')
+    nadaDeSupabase()
   })
 })
 

@@ -64,7 +64,7 @@ describe('flags prendidos', () => {
     expect(h.get.mock.calls.map((c) => c[0])).toEqual(['/me/modulos', '/catalogos/modulos'])
   })
 
-  it('prender módulos: el superadmin por la API; el admin de la sociedad sigue por Supabase', async () => {
+  it('prender módulos: cada rol por su ruta', async () => {
     store.rol = 'superadmin'
     await modulos.toggleSociedadModulo('s', 'centro_cria', true)
     await modulos.toggleMembresiaModulo('m', 'centro_cria', false)
@@ -74,12 +74,36 @@ describe('flags prendidos', () => {
       ['/superadmin/membresias/m/modulos/centro_cria', { habilitado: false }],
       ['/superadmin/usuarios/u/modulos/centro_cria', { habilitado: true }],
     ])
-    h.sinSupabase()
 
     store.rol = 'admin'
     await modulos.toggleMembresiaModulo('m', 'centro_cria', true)
+    expect(h.put).toHaveBeenLastCalledWith('/sociedades/s/membresias/m/modulos/centro_cria', { habilitado: true })
+    h.sinSupabase()
+
+    // El superadmin no tiene sociedad activa: sin su flag no puede ir por la ruta del admin.
+    h.prender('admin')
+    store.rol = 'superadmin'
+    await modulos.toggleMembresiaModulo('m', 'centro_cria', true)
     expect(h.rpc).toHaveBeenCalledWith('set_membresia_modulo', expect.objectContaining({ p_membresia_id: 'm' }))
-    expect(h.put).toHaveBeenCalledTimes(3)
+  })
+
+  it('accesos a un módulo por miembro', async () => {
+    h.get.mockResolvedValueOnce([
+      { membresia_id: 'm', usuario_id: 'u', nombre: 'Ana', apellido: 'Paz', email: 'a@x.com', rol: 'piloto', habilitado: true },
+    ])
+    expect(await modulos.listarAccesoMembresiasPorModulo('s', 'polo')).toEqual([
+      { id: 'u', membresiaId: 'm', nombre: 'Ana', apellido: 'Paz', email: 'a@x.com', rol: 'piloto', tieneAcceso: true },
+    ])
+    expect(h.get).toHaveBeenCalledWith('/sociedades/s/modulos/polo/accesos')
+    h.sinSupabase()
+  })
+
+  it('membresía del vet a mano', async () => {
+    await superAdminService.activarSuscripcionVeterinario('u')
+    expect(h.put).toHaveBeenCalledWith('/superadmin/veterinarios/u/suscripcion')
+    await superAdminService.desactivarSuscripcionVeterinario('u')
+    expect(h.del).toHaveBeenCalledWith('/superadmin/veterinarios/u/suscripcion')
+    h.sinSupabase()
   })
 
   it('alta de usuario: invita por mail, sin contraseña, y después prende los módulos', async () => {
