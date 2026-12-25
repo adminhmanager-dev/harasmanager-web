@@ -1,0 +1,46 @@
+name: Smoke e2e
+
+# WEB-051: contra cada preview de Vercel (apunta a staging) o a mano contra una URL.
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: URL del preview o de staging (producción no; el smoke escribe)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+      !startsWith(github.event.deployment.environment, 'Production'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      E2E_BASE_URL: ${{ inputs.url || github.event.deployment_status.environment_url }}
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - name: ¿Está configurado?
+        id: config
+        run: |
+          if [ -z "$E2E_PASSWORD" ]; then
+            echo "::warning::Falta el secreto E2E_PASSWORD: no se corre el smoke"
+          else
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.listo
+      - uses: actions/setup-node@v4
+        if: steps.config.outputs.listo
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.config.outputs.listo
+        run: npm ci && npx playwright install --with-deps chromium
+      - if: steps.config.outputs.listo
+        run: npm run e2e
