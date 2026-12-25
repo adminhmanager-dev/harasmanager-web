@@ -1,4 +1,5 @@
-import ExcelJS from 'exceljs'
+// WEB-042: exceljs pesa casi 1 MB y solo hace falta al bajar la plantilla o leer un archivo.
+const cargarExcelJS = async () => (await import('exceljs')).default
 
 export interface BulkCaballoPayload {
   nombre: string
@@ -95,6 +96,7 @@ function capitalize(s: string): string {
 }
 
 export async function generarPlantillaExcel(catalogs: CatalogContext): Promise<void> {
+  const ExcelJS = await cargarExcelJS()
   const wb = new ExcelJS.Workbook()
 
   const r1    = catalogs.razas[0]?.nombre   ?? ''
@@ -141,6 +143,7 @@ export async function generarPlantillaExcel(catalogs: CatalogContext): Promise<v
 }
 
 export async function parsearExcel(file: File): Promise<ExcelRow[]> {
+  const ExcelJS = await cargarExcelJS()
   const wb = new ExcelJS.Workbook()
   await wb.xlsx.load(await file.arrayBuffer())
   const ws = wb.worksheets[0]

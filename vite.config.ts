@@ -8,6 +8,9 @@ export default defineConfig({
     tailwindcss(),
   ],
   build: {
+    // exceljs (948 kB) queda en su propio chunk, a demanda. El presupuesto de 500 kB por chunk de la
+    // carga inicial lo controla scripts/check-bundle.ts, que corre en `npm run build`.
+    chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
         manualChunks(id) {

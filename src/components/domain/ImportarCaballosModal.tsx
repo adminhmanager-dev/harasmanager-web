@@ -193,7 +193,11 @@ export default function ImportarCaballosModal({ onClose, onSuccess }: Props) {
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
-                    onClick={() => void generarPlantillaExcel(catalogs)}
+                    onClick={() => {
+                      setParseError(null)
+                      generarPlantillaExcel(catalogs).catch(() =>
+                        setParseError('No se pudo generar la plantilla. Revisá la conexión y probá de nuevo.'))
+                    }}
                     className="flex items-center gap-2 rounded-lg border border-slate-300 hover:border-slate-400 hover:bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 transition-colors"
                   >
                     <Download size={14} />
