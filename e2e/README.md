@@ -21,6 +21,16 @@ Por qué dominios va (Supabase o API) lo decide el build que se prueba (`VITE_AP
 La consulta de prueba se agenda y se borra en la misma corrida; si el test se corta en el medio, queda una
 consulta pendiente que empieza con "Smoke e2e".
 
+## Recorrido completo, solo con la API (WEB-064)
+
+`recorrido.spec.ts` abre todas las pantallas de cada rol y falla si alguna le pide datos a Supabase, si la
+API responde con error o si hay un error de JavaScript. Es lo que hay que ver en verde antes de WEB-050.
+Necesita la API local apuntando al Supabase local y corre solo con todos los dominios prendidos:
+
+```bash
+VITE_API_URL=http://localhost:8000 VITE_API_DOMINIOS='*' npm run e2e
+```
+
 ## En CI
 
 `.github/workflows/e2e.yml` corre contra cada preview que publica Vercel, o a mano con una URL. Necesita el

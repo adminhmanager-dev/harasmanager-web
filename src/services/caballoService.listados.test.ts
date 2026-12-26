@@ -185,7 +185,7 @@ describe('vetLimiteService', () => {
 
   it('flag prendido: todo por /vet/*', async () => {
     h.usaApi.mockReturnValue(true)
-    h.get.mockImplementation(async (ruta: string) => (ruta === '/vet/estado-limite' ? estado : []))
+    h.get.mockImplementation(async (ruta: string) => (ruta === '/vet/estado-limite' ? estado : ruta === '/vet/limites' ? { limite_gratuito: 5 } : []))
     h.post.mockResolvedValue(2)
 
     expect(await vetLimiteService.estado()).toEqual(estado)

@@ -40,6 +40,17 @@ describe('flags prendidos', () => {
     h.sinSupabase()
   })
 
+  it('veterinarios, destinos y transferencia del vet (WEB-064)', async () => {
+    h.get.mockResolvedValueOnce([{ id: 'v', nombre: 'V', apellido: 'W', email: 'v@x' }])
+    expect(await admin.getVeterinariosPlataforma()).toHaveLength(1)
+    h.get.mockResolvedValueOnce([{ id: 'z', nombre: 'Z' }])
+    expect(await transferEmpresaService.listarTodasSociedades()).toEqual([{ id: 'z', nombre: 'Z' }])
+    expect(h.get.mock.calls.map((c) => c[0])).toEqual(['/sociedades/s/veterinarios', '/vet/sociedades'])
+    await transferEmpresaService.transferirVet(['c'], 'z')
+    expect(h.post).toHaveBeenCalledWith('/vet/caballos/transferir', { caballo_ids: ['c'], sociedad_destino_id: 'z' })
+    h.sinSupabase()
+  })
+
   it('acceso total a la sociedad', async () => {
     h.get.mockResolvedValueOnce([{ id: 'a', vet: { nombre: 'V' } }])
     expect((await admin.getAccesosTotales('s'))[0].vet.nombre).toBe('V')

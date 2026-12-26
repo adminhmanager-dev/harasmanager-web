@@ -297,6 +297,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vet/sociedades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sociedades Activas
+         * @description `get_sociedades_activas`: a dónde puede transferir sus caballos propios.
+         */
+        get: operations["sociedades_activas_api_v1_vet_sociedades_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sociedades/mias": {
         parameters: {
             query?: never;
@@ -526,6 +546,27 @@ export interface paths {
          * @description Porta `editar_masivo_veterinario`: acceso a todos o a ninguno; solo activos.
          */
         post: operations["editar_masivo_como_vet_api_v1_vet_caballos_edicion_masiva_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vet/caballos/transferir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transferir Como Vet
+         * @description `transferir_caballos_vet`: caballos propios a una organización, todo o nada. El vet conserva
+         *     su acceso. Devuelve cuántos.
+         */
+        post: operations["transferir_como_vet_api_v1_vet_caballos_transferir_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2521,6 +2562,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sociedades/{sociedad_id}/veterinarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Veterinarios
+         * @description `get_veterinarios_plataforma`: a quién se le puede dar acceso o compartir un plan.
+         */
+        get: operations["veterinarios_api_v1_sociedades__sociedad_id__veterinarios_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sociedades/{sociedad_id}/accesos-vet": {
         parameters: {
             query?: never;
@@ -3035,6 +3096,26 @@ export interface paths {
          * @description Jobs, sello e integridad de la auditoría, errores y latencia de la última hora, versión.
          */
         get: operations["salud_api_v1_superadmin_salud_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vet/limites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Limites
+         * @description Topes de caballos propios de cada plan. Pública: los muestra el registro, sin sesión.
+         */
+        get: operations["limites_api_v1_vet_limites_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5287,6 +5368,16 @@ export interface components {
             /** Notas */
             notas?: string | null;
         };
+        /**
+         * LimitesOut
+         * @description `vet_limite_gratuito()` y `vet_limite_pago()`.
+         */
+        LimitesOut: {
+            /** Limite Gratuito */
+            limite_gratuito: number;
+            /** Limite Con Membresia */
+            limite_con_membresia: number;
+        };
         /** LoteIn */
         LoteIn: {
             /** Caballo Ids */
@@ -6866,6 +6957,16 @@ export interface components {
             /** Ecografias */
             ecografias: components["schemas"]["EcografiaResumen"][];
         };
+        /** TransferenciaVetIn */
+        TransferenciaVetIn: {
+            /** Caballo Ids */
+            caballo_ids: string[];
+            /**
+             * Sociedad Destino Id
+             * Format: uuid
+             */
+            sociedad_destino_id: string;
+        };
         /** TrazaOut */
         TrazaOut: {
             /** Request Id */
@@ -7062,6 +7163,20 @@ export interface components {
             caballos_propios: number;
             /** Suscripcion Estado */
             suscripcion_estado: string | null;
+        };
+        /** VeterinarioPlataformaOut */
+        VeterinarioPlataformaOut: {
+            /** Nombre */
+            nombre: string;
+            /** Apellido */
+            apellido: string;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
     };
     responses: never;
@@ -7695,6 +7810,37 @@ export interface operations {
             };
         };
     };
+    sociedades_activas_api_v1_vet_sociedades_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SociedadVisibleOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     mis_sociedades_api_v1_sociedades_mias_get: {
         parameters: {
             query?: never;
@@ -8228,6 +8374,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transferir_como_vet_api_v1_vet_caballos_transferir_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferenciaVetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
+                };
             };
             /** @description Validation Error */
             422: {
@@ -12878,6 +13059,39 @@ export interface operations {
             };
         };
     };
+    veterinarios_api_v1_sociedades__sociedad_id__veterinarios_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sociedad_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VeterinarioPlataformaOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     accesos_vet_api_v1_sociedades__sociedad_id__accesos_vet_get: {
         parameters: {
             query?: never;
@@ -13981,6 +14195,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    limites_api_v1_vet_limites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LimitesOut"];
                 };
             };
         };

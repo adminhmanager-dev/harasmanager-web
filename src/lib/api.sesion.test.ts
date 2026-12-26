@@ -42,6 +42,19 @@ describe('cliente API ante 401', () => {
     expect(handler).not.toHaveBeenCalled()
   })
 
+  it('avisa el modo solo lectura con cada respuesta, también si es un error (WEB-064)', async () => {
+    const { api, onSoloLectura } = await import('./api')
+    const { mensajeError, MENSAJES } = await import('../utils/error')
+    const handler = vi.fn()
+    onSoloLectura(handler)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"detail":"x","code":"solo_lectura"}', { status: 503, headers: { 'X-Solo-Lectura': '1' } })))
+    const error = await api.post('/x').catch((e: unknown) => e)
+    expect(mensajeError(error)).toBe(MENSAJES.mantenimiento)
+    vi.stubGlobal('fetch', vi.fn(async () => respuesta(200, {})))
+    await api.get('/x')
+    expect(handler.mock.calls).toEqual([[true], [false]])
+  })
+
   it('manda el token de Supabase como Bearer', async () => {
     const fetchMock = vi.fn(async () => respuesta(200, { id: 'u1' }))
     vi.stubGlobal('fetch', fetchMock)

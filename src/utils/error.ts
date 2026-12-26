@@ -10,6 +10,7 @@ export const MENSAJES = {
   noDisponible:
     'Esta función no está disponible por un problema del sistema, no por algo que hayas hecho. Si sigue pasando, avisá a soporte.',
   servidor: 'Hubo un problema en el servidor. Probá de nuevo en unos minutos.',
+  mantenimiento: 'Estamos haciendo mantenimiento: por un rato no se pueden guardar cambios. Probá más tarde.',
   demora: 'La operación tardó demasiado. Probá de nuevo.',
   duplicado: 'Ya existe un registro con esos datos.',
   enUso: 'No se puede completar porque hay otros datos que dependen de este.',
@@ -69,6 +70,7 @@ export function mensajeError(e: unknown, fallback = 'Ocurrió un error. Probá d
   const status = statusDe(e)
   const code = codigoDe(e)
   if (status === 401) return MENSAJES.sesion
+  if (code === 'solo_lectura') return MENSAJES.mantenimiento // 503 a propósito (WEB-064)
   if (status !== undefined && status >= 500) return MENSAJES.servidor
   if (status === 422 && code === 'http_error') return MENSAJES.validacion // validación de FastAPI (JSON)
   if (code && POR_CODIGO[code]) return POR_CODIGO[code]

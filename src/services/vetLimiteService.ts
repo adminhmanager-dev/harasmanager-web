@@ -53,7 +53,8 @@ export const vetLimiteService = {
    * desincronizarse silenciosamente si el plan cambia.
    */
   async limiteGratis(): Promise<number> {
-    if (porApi()) return (await vetLimiteService.estado()).limite_gratuito
+    // Sin sesión (registro) o como superadmin: por eso no sale de `estado()`, que es solo del vet.
+    if (porApi()) return (await api.get<Api<'GET', '/vet/limites'>>('/vet/limites')).limite_gratuito
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('vet_limite_gratuito')
     if (error) throw error
