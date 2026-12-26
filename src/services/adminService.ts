@@ -4,7 +4,6 @@ import { useAuthStore } from '../store/authStore'
 import type { Api, ApiBody } from '../types/api'
 
 // WEB-027: `sociedades` para los miembros y `admin` para los accesos de veterinario (API-061).
-// `getVeterinariosPlataforma` sigue por Supabase: su función solo está definida en producción (API-065).
 
 /** Los accesos cuelgan de la sociedad en la API; las pantallas siempre operan sobre la activa. */
 function sociedadActual(): string {
@@ -24,6 +23,11 @@ export interface VeterinarioPlataforma {
 }
 
 export async function getVeterinariosPlataforma(): Promise<VeterinarioPlataforma[]> {
+  if (usaApi('admin')) {
+    return api.get<Api<'GET', '/sociedades/{sociedad_id}/veterinarios'>>(
+      `/sociedades/${sociedadActual()}/veterinarios`,
+    )
+  }
   const supabase = getSupabaseClient()
   // Usamos RPC con SECURITY DEFINER para bypasear RLS — los vets no tienen
   // membresía en la org del admin, por lo que una query directa devolvería vacío

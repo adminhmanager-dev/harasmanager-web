@@ -3,8 +3,7 @@ import { getSupabaseClient } from '../lib/supabase'
 import { useAuthStore } from '../store/authStore'
 import type { Api, ApiBody } from '../types/api'
 
-// WEB-027 (flag `sociedades`). `listarTodasSociedades` y `transferirVet` siguen por Supabase: la API no
-// las tiene porque sus RPC no están en el schema exportado (ver docs/ARQUITECTURA.md del repo api).
+// Flag `sociedades` (WEB-027; las dos operaciones del veterinario, WEB-064).
 
 export interface SociedadItem {
   id: string
@@ -37,6 +36,7 @@ export const transferEmpresaService = {
 
   /** Para veterinarios: lista todas las sociedades activas (sin exclusión) */
   async listarTodasSociedades(): Promise<SociedadItem[]> {
+    if (usaApi('sociedades')) return api.get<Api<'GET', '/vet/sociedades'>>('/vet/sociedades')
     const supabase = getSupabaseClient()
     const { data, error } = await supabase.rpc('get_sociedades_activas')
     if (error) throw error
@@ -73,6 +73,14 @@ export const transferEmpresaService = {
 
   /** Para veterinarios: transfiere caballos propios (vet_owner_id) a una organización */
   async transferirVet(caballoIds: string[], sociedadDestinoId: string): Promise<void> {
+    if (usaApi('sociedades')) {
+      const body: ApiBody<'POST', '/vet/caballos/transferir'> = {
+        caballo_ids: caballoIds,
+        sociedad_destino_id: sociedadDestinoId,
+      }
+      await api.post('/vet/caballos/transferir', body)
+      return
+    }
     const supabase = getSupabaseClient()
     const { error } = await supabase.rpc('transferir_caballos_vet', {
       p_caballo_ids: caballoIds,

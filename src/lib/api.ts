@@ -82,6 +82,13 @@ export function onSesionExpirada(handler: (() => void | Promise<void>) | null): 
   alExpirarSesion = handler
 }
 
+// WEB-064: mientras se mudan los datos la API lee pero no escribe, y lo dice en cada respuesta.
+let alCambiarSoloLectura: ((activo: boolean) => void) | null = null
+
+export function onSoloLectura(handler: ((activo: boolean) => void) | null): void {
+  alCambiarSoloLectura = handler
+}
+
 /** Hace el pedido y devuelve la respuesta cruda; si no es 2xx, tira `ApiError`. */
 async function pedir(metodo: Metodo, path: string, body?: unknown, init?: RequestInit): Promise<Response> {
   if (!BASE_URL) throw new Error('VITE_API_URL no está configurada')
@@ -97,6 +104,8 @@ async function pedir(metodo: Metodo, path: string, body?: unknown, init?: Reques
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   })
+
+  alCambiarSoloLectura?.(res.headers.get('X-Solo-Lectura') === '1')
 
   if (!res.ok) {
     let code = 'http_error'

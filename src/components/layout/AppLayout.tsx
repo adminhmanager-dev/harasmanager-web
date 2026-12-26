@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth'
 import Sidebar from './Sidebar'
 import MobileDrawer from './MobileDrawer'
 import CampanaNotificaciones from './CampanaNotificaciones'
+import AvisoMantenimiento from './AvisoMantenimiento'
 import logoUrl from '../../assets/logo.png'
 
 export default function AppLayout() {
@@ -38,6 +39,8 @@ export default function AppLayout() {
             <div className="ml-auto"><CampanaNotificaciones /></div>
           </header>
         )}
+
+        <AvisoMantenimiento />
 
         {/* Contenido de la página */}
         <div className="hm-content-scroll flex-1 overflow-y-auto md:rounded-[24px]">
