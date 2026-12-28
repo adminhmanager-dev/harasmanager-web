@@ -6,7 +6,7 @@
 | **Agente sugerido** | `migrador-services` |
 | **Depende de** | `WEB-021`, `API-085` |
 | **Estimación** | S (½ día) |
-| **Estado** | ⬜ Pendiente |
+| **Estado** | 🟡 Parcial |
 
 ## Qué hay que hacer
 

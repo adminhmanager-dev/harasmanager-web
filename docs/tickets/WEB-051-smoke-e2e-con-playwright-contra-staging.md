@@ -6,7 +6,7 @@
 | **Agente sugerido** | `qa-frontend` |
 | **Depende de** | `WEB-030` |
 | **Estimación** | M (1–2 días) |
-| **Estado** | ⬜ Pendiente |
+| **Estado** | 🟡 Parcial |
 
 ## Qué hay que hacer
 

@@ -6,7 +6,7 @@
 | **Agente sugerido** | `dev-frontend` |
 | **Depende de** | `WEB-027`, `API-012`, `API-032` |
 | **Estimación** | M (1–2 días) |
-| **Estado** | ⬜ Pendiente |
+| **Estado** | ✅ Hecho |
 
 ## Qué hay que hacer
 
@@ -14,9 +14,9 @@
 
 ## Terminado cuando
 
-- [ ] Login/logout/reset idénticos
-- [ ] Un solo round-trip al arrancar en vez de tres
-- [ ] Ambos caminos testeados
+- [x] Login/logout/reset idénticos
+- [x] Un solo round-trip al arrancar en vez de tres
+- [x] Ambos caminos testeados
 
 ## Notas para quien lo implemente
 

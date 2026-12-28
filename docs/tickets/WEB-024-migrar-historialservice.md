@@ -6,7 +6,7 @@
 | **Agente sugerido** | `migrador-services` |
 | **Depende de** | `WEB-021`, `API-056` |
 | **Estimación** | M (1–2 días) |
-| **Estado** | ⬜ Pendiente |
+| **Estado** | ✅ Hecho |
 
 ## Qué hay que hacer
 
@@ -14,8 +14,8 @@ Consultas, medicamentos, partes afectadas, anulación. Dominio `historial`. Las 
 
 ## Terminado cuando
 
-- [ ] Anular solo por el autor (la API devuelve 403; la UI ya oculta el botón)
-- [ ] Ambos caminos testeados
+- [x] Anular solo por el autor (la API devuelve 403; la UI ya oculta el botón)
+- [x] Ambos caminos testeados
 
 ## Notas para quien lo implemente
 
