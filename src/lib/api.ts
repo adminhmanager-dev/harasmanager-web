@@ -89,6 +89,81 @@ export function onSoloLectura(handler: ((activo: boolean) => void) | null): void
   alCambiarSoloLectura = handler
 }
 
+// El plan gratuito de Render apaga la API tras 15 minutos sin uso y el primer pedido tarda cerca de un
+// minuto. Se avisa solo si no hubo respuestas hace rato: un pedido lento con la API despierta no cuenta.
+const INACTIVIDAD_MS = 10 * 60_000
+const DEMORA_MS = 2_500
+const ARRANQUE_MAX_MS = 90_000
+const REINTENTO_MS = 3_000
+let alDespertar: ((activo: boolean) => void) | null = null
+let ultimaRespuesta: number | null = null
+let pendientes = 0
+let reloj: ReturnType<typeof setTimeout> | undefined
+let arranque: Promise<boolean> | null = null
+
+export function onApiDespertando(handler: ((activo: boolean) => void) | null): void {
+  alDespertar = handler
+}
+
+function finDeEspera(): void {
+  clearTimeout(reloj)
+  reloj = undefined
+  alDespertar?.(false)
+}
+
+/** Consulta `/health` hasta que conteste. Los pedidos que fallan juntos comparten la misma espera. */
+function esperarArranque(): Promise<boolean> {
+  arranque ??= (async () => {
+    const limite = Date.now() + ARRANQUE_MAX_MS
+    while (Date.now() < limite) {
+      await new Promise((r) => setTimeout(r, REINTENTO_MS))
+      try {
+        await fetch(`${BASE_URL?.replace(/\/$/, '')}/api/v1/health`, {
+          signal: AbortSignal.timeout(Math.max(1, limite - Date.now())),
+        })
+        return true
+      } catch {
+        /* sigue arrancando */
+      }
+    }
+    return false
+  })().finally(() => { arranque = null })
+  return arranque
+}
+
+/**
+ * Mientras arranca, el proxy de Render puede contestar sin headers de CORS: el navegador lo da como
+ * error de red al instante. Se espera a que levante y se repite solo si es un GET: de una escritura no
+ * se sabe si llegó, y repetirla podría duplicar datos.
+ */
+async function fetchTrasArranque(url: string, init: RequestInit, dormida: boolean): Promise<Response> {
+  try {
+    return await fetch(url, init)
+  } catch (error) {
+    const sinRed = typeof navigator !== 'undefined' && navigator.onLine === false
+    if (!dormida || sinRed || !(error instanceof TypeError)) throw error
+    alDespertar?.(true)
+    const levanto = await esperarArranque()
+    if (!levanto || init.method !== 'GET') throw error
+    return fetch(url, init)
+  }
+}
+
+async function fetchConAviso(url: string, init: RequestInit): Promise<Response> {
+  pendientes++
+  const dormida = ultimaRespuesta === null || Date.now() - ultimaRespuesta > INACTIVIDAD_MS
+  if (dormida && reloj === undefined) reloj = setTimeout(() => alDespertar?.(true), DEMORA_MS)
+  try {
+    const res = await fetchTrasArranque(url, init, dormida)
+    ultimaRespuesta = Date.now()
+    finDeEspera() // una respuesta alcanza: ya está despierta
+    return res
+  } finally {
+    pendientes--
+    if (pendientes === 0) finDeEspera() // si fallaron todos, la pantalla muestra su error
+  }
+}
+
 /** Hace el pedido y devuelve la respuesta cruda; si no es 2xx, tira `ApiError`. */
 async function pedir(metodo: Metodo, path: string, body?: unknown, init?: RequestInit): Promise<Response> {
   if (!BASE_URL) throw new Error('VITE_API_URL no está configurada')
@@ -98,7 +173,7 @@ async function pedir(metodo: Metodo, path: string, body?: unknown, init?: Reques
   if (body !== undefined) headers.set('Content-Type', 'application/json')
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
-  const res = await fetch(`${BASE_URL.replace(/\/$/, '')}/api/v1${path}`, {
+  const res = await fetchConAviso(`${BASE_URL.replace(/\/$/, '')}/api/v1${path}`, {
     ...init,
     method: metodo,
     headers,

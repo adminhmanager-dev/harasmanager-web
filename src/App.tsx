@@ -9,6 +9,7 @@ import TerminosModal from './components/ui/TerminosModal'
 import LimiteCaballosVetModal from './components/domain/LimiteCaballosVetModal'
 import ToastContainer from './components/ui/ToastContainer'
 import AppLayout from './components/layout/AppLayout'
+import PantallaDespertando from './components/layout/PantallaDespertando'
 import EsperaPerfil from './components/layout/EsperaPerfil'
 import LoginPage from './pages/auth/LoginPage'
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
@@ -328,6 +329,7 @@ export default function App() {
       </Suspense>
 
       <ToastContainer />
+      <PantallaDespertando />
     </BrowserRouter>
   )
 }
