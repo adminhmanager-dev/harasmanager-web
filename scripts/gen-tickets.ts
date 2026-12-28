@@ -25,6 +25,7 @@ const FASES: Record<number, [string, string]> = {
   3: ['Auth, storage y pagos', 'Perfil desde /me, signed URLs desde la API, checkout por la API.'],
   4: ['Infra y seguridad', 'CSP, Vercel con Terraform, e2e.'],
   5: ['Cutover y limpieza', 'Borrar el camino Supabase dominio por dominio; sacar supabase-js de todo salvo Auth.'],
+  6: ['Superadmin: métricas y trazabilidad', 'Pestañas nuevas del panel superadmin sobre la Fase 12 del repo api. Spec: `docs/METRICAS-TRAZABILIDAD.md` del repo api. Es UI nueva, no una migración: acá los componentes sí cambian, y solo existe el camino API (sin flag ni camino Supabase).'],
 }
 
 const TICKETS: Ticket[] = [
@@ -59,7 +60,7 @@ nacimiento, categoría, padre y madre) y \`CaballosPage\` lo abre desde \`locati
   { id: 'WEB-022', fase: 2, titulo: 'Migrar campoService, tagService, marcaService, empresaService', agente: 'migrador-services', dep: ['WEB-021', 'API-053', 'API-054', 'API-051'], est: 'S', parcial: true,
     desc: 'Services chicos de la sociedad. Dominios `campos`, `tags`, `sociedades`.',
     ok: ['Ambos caminos testeados'] },
-  { id: 'WEB-023', fase: 2, titulo: 'Migrar crianzaService completo y vaciar crianzaStore de reglas', agente: 'migrador-services', dep: ['WEB-021', 'API-057'], est: 'XL',
+  { id: 'WEB-023', fase: 2, titulo: 'Migrar crianzaService completo y vaciar crianzaStore de reglas', agente: 'migrador-services', dep: ['WEB-021', 'API-057'], est: 'XL', parcial: true,
     desc: `\`crianzaService.ts\` (1002 líneas, 15 RPCs). Dominio \`cria\` (absorbe \`cria_transferencia\`). **\`reglasParaRegistro\` y \`sincronizarVencidos\` salen de \`crianzaStore.ts\`** en el camino API: el backend devuelve los recordatorios generados y los estados ya recalculados. El store queda como cache de UI. Partir en sub-PRs por sub-dominio (registros, flushings/embriones, ecografías, recordatorios, ranking/parentesco, eliminaciones, configuración del vet).
 
 ### Cambios del legado a tener en cuenta (PRs #136–#138)
@@ -81,29 +82,29 @@ nacimiento, categoría, padre y madre) y \`CaballosPage\` lo abre desde \`locati
   \`ovuladosPorDia\`). **Registro de cría**: el campo "Fecha de flushing programada" ya no se edita
   y "Días post-OV" solo aparece al editar un registro existente.`,
     ok: ['`crianzaStore.test.ts` adaptado: las reglas se testean en el repo api, acá solo el cache', 'Calendario, panel reproductivo, descendencia, estadísticas y yeguas preñadas sin cambios visibles', 'Ambos caminos testeados'] },
-  { id: 'WEB-024', fase: 2, titulo: 'Migrar historialService', agente: 'migrador-services', dep: ['WEB-021', 'API-056'], est: 'M',
+  { id: 'WEB-024', fase: 2, titulo: 'Migrar historialService', agente: 'migrador-services', dep: ['WEB-021', 'API-056'], est: 'M', done: true,
     desc: 'Consultas, medicamentos, partes afectadas, anulación. Dominio `historial`. Las imágenes de consulta esperan WEB-031.',
     ok: ['Anular solo por el autor (la API devuelve 403; la UI ya oculta el botón)', 'Ambos caminos testeados'] },
-  { id: 'WEB-025', fase: 2, titulo: 'Migrar sanidadService y sacar la lógica de los modales', agente: 'migrador-services', dep: ['WEB-024', 'API-058'], est: 'M',
+  { id: 'WEB-025', fase: 2, titulo: 'Migrar sanidadService y sacar la lógica de los modales', agente: 'migrador-services', dep: ['WEB-024', 'API-058'], est: 'M', done: true,
     desc: '5 RPCs. Dominio `sanidad`. `NuevoTrabajoSanitarioModal.tsx` deja de agrupar por empresa (lo hace `POST /planes-sanitarios`); `DetallePlanSanitario.tsx` deja de armar el plan de reprogramación.',
     ok: ['Los dos modales solo arman el payload y muestran el resultado', 'Ambos caminos testeados'] },
-  { id: 'WEB-026', fase: 2, titulo: 'Migrar torneoService', agente: 'migrador-services', dep: ['WEB-022', 'API-059'], est: 'S',
+  { id: 'WEB-026', fase: 2, titulo: 'Migrar torneoService', agente: 'migrador-services', dep: ['WEB-022', 'API-059'], est: 'S', parcial: true,
     desc: 'Kanban con dnd-kit: `guardarAsignaciones` ⇒ `PUT /torneos/{id}/jugadores/{jid}/caballos`. Dominio `torneos`.',
     ok: ['Drag & drop sin cambios de UX', 'Ambos caminos testeados'] },
-  { id: 'WEB-027', fase: 2, titulo: 'Migrar adminService, superAdminService, moduloService, perfilService, transferEmpresaService', agente: 'migrador-services', dep: ['WEB-022', 'API-061', 'API-062', 'API-032'], est: 'M',
+  { id: 'WEB-027', fase: 2, titulo: 'Migrar adminService, superAdminService, moduloService, perfilService, transferEmpresaService', agente: 'migrador-services', dep: ['WEB-022', 'API-061', 'API-062', 'API-032'], est: 'M', parcial: true,
     desc: 'Dominios `admin`, `superadmin`, `sociedades`. `functions.invoke(\'create-user\')` y `eliminar-usuario` pasan a endpoints de la API. `getMisAccesos` ⇒ `GET /me/modulos`.',
     ok: ['Invitar usuario y eliminar usuario funcionan por la API en staging', 'Ambos caminos testeados'] },
   { id: 'WEB-028', fase: 2, titulo: 'Migrar notificacionService, leadsService, terminosService', agente: 'migrador-services', dep: ['WEB-020', 'API-060', 'API-064'], est: 'S', done: true,
     desc: 'Dominios `alertas` y `legales`. `POST /leads` es público (landing).',
     ok: ['La landing sigue funcionando sin sesión', 'Ambos caminos testeados'] },
 
-  { id: 'WEB-030', fase: 3, titulo: 'useAuth: perfil y módulos desde /me', agente: 'dev-frontend', dep: ['WEB-027', 'API-012', 'API-032'], est: 'M',
+  { id: 'WEB-030', fase: 3, titulo: 'useAuth: perfil y módulos desde /me', agente: 'dev-frontend', dep: ['WEB-027', 'API-012', 'API-032'], est: 'M', done: true,
     desc: '`cargarPerfilProd` en `hooks/useAuth.ts` hoy lee `usuario` y `membresia` por PostgREST. Con flag `sociedades`: un solo `GET /me` (+ `/me/modulos`) que devuelve rol, sociedad activa y módulos. El listener de `onAuthStateChange` y el login **no cambian**.',
     ok: ['Login/logout/reset idénticos', 'Un solo round-trip al arrancar en vez de tres', 'Ambos caminos testeados'] },
-  { id: 'WEB-031', fase: 3, titulo: 'Storage vía signed URLs de la API (foto, fichaHistorica, imágenes de consulta)', agente: 'migrador-services', dep: ['WEB-024', 'API-070'], est: 'M',
+  { id: 'WEB-031', fase: 3, titulo: 'Storage vía signed URLs de la API (foto, fichaHistorica, imágenes de consulta)', agente: 'migrador-services', dep: ['WEB-024', 'API-070'], est: 'M', parcial: true,
     desc: '`fotoService.ts`, `fichaHistoricaService.ts` y la parte de storage de `historialService.ts`: pedir a `POST /archivos/signed-url` y subir/leer con la URL firmada. Dominio `archivos`. `storage.from(...)` queda solo en el camino viejo.',
     ok: ['Subir foto, ver foto, exportar ficha histórica funcionan con el flag', 'Ambos caminos testeados'] },
-  { id: 'WEB-032', fase: 3, titulo: 'Suscripción vet por la API (checkout y cancelar)', agente: 'migrador-services', dep: ['WEB-021', 'API-085'], est: 'S',
+  { id: 'WEB-032', fase: 3, titulo: 'Suscripción vet por la API (checkout y cancelar)', agente: 'migrador-services', dep: ['WEB-021', 'API-085'], est: 'S', parcial: true,
     desc: '`suscripcionVetService.ts`: `functions.invoke(\'crear-suscripcion-vet\'|\'cancelar-suscripcion-vet\')` ⇒ `POST /vet/suscripcion/checkout` y `DELETE /vet/suscripcion`. Dominio `suscripcion`. El `init_point` de MercadoPago se abre igual.',
     ok: ['Checkout sandbox de punta a punta en staging', 'Ambos caminos testeados'] },
 
@@ -113,16 +114,29 @@ nacimiento, categoría, padre y madre) y \`CaballosPage\` lo abre desde \`locati
   { id: 'WEB-041', fase: 4, titulo: 'Vercel con Terraform: proyecto y variables por ambiente', agente: 'dev-frontend', dep: ['WEB-001'], est: 'S',
     desc: '`infra/terraform` (provider `vercel/vercel`): importar el proyecto existente y gestionar `VITE_*` por ambiente. Los flags de producción quedan versionados.',
     ok: ['`terraform plan` sin cambios tras el import', 'Cambiar un flag = PR a `prod.tfvars` + apply'] },
-  { id: 'WEB-042', fase: 4, titulo: 'Code splitting y chunk de la API', agente: 'dev-frontend', dep: ['WEB-021'], est: 'S',
+  { id: 'WEB-042', fase: 4, titulo: 'Code splitting y chunk de la API', agente: 'dev-frontend', dep: ['WEB-021'], est: 'S', parcial: true,
     desc: 'El build avisa de chunks > 500 kB (`ImportarCaballosModal` con exceljs: 948 kB). `import()` dinámico para exceljs y las páginas pesadas; `manualChunks` revisado (el chunk `vendor-supabase` se achica al final).',
     ok: ['Ningún chunk inicial > 500 kB', 'Lighthouse performance no empeora'] },
 
   { id: 'WEB-050', fase: 5, titulo: 'Cutover del front: borrar el camino Supabase dominio por dominio', agente: 'migrador-services', dep: ['WEB-020', 'WEB-021', 'WEB-022', 'WEB-023', 'WEB-024', 'WEB-025', 'WEB-026', 'WEB-027', 'WEB-028', 'WEB-030', 'WEB-031', 'WEB-032'], est: 'M',
     desc: 'Por cada dominio con ≥ 2 semanas estable en producción por la API: borrar el bloque Supabase del service, el flag del dominio y los tests del camino viejo. Al final `usaApi` desaparece y `supabase.ts` solo se usa en `useAuth`. **Precondición de API-101** (movimiento de datos): todos los dominios por la API.',
     ok: ['`grep -r "\\.from(\\|\\.rpc(\\|functions.invoke\\|storage.from" src/` devuelve 0 resultados fuera de `useAuth.ts`', '`VITE_API_DOMINIOS` eliminada del código y de Vercel', 'Bundle sin `vendor-supabase` salvo auth'] },
-  { id: 'WEB-051', fase: 5, titulo: 'Smoke e2e con Playwright contra staging', agente: 'qa-frontend', dep: ['WEB-030'], est: 'M',
+  { id: 'WEB-051', fase: 5, titulo: 'Smoke e2e con Playwright contra staging', agente: 'qa-frontend', dep: ['WEB-030'], est: 'M', parcial: true,
     desc: 'Login, listado de caballos, ficha, alta de consulta, calendario de cría, logout; por rol (admin, vet). Corre en CI contra el preview con la API de staging y antes/después del cutover de datos (API-101).',
     ok: ['Verde en CI', 'Es el smoke test del runbook de cutover'] },
+
+  { id: 'WEB-060', fase: 6, titulo: 'Código de soporte en los errores (X-Request-ID de la respuesta)', agente: 'dev-frontend', dep: ['WEB-004', 'API-121'], est: 'S', done: true,
+    desc: '`src/lib/api.ts` lee el `X-Request-ID` de la respuesta (lo genera el servidor: ADR-015 punto 3, el que mande el cliente no es clave de traza) y lo adjunta a `ApiError`; si la respuesta no llegó (error de red), no hay código. `mostrarErrorApi` muestra "Código de soporte: xxxxxxxx" (8 primeros caracteres) con botón para copiar el id completo. Un usuario que reporta un error le da al superadmin la clave de `/superadmin/trazas/{id}`. El camino Supabase no puede llevarlo: se documenta.',
+    ok: ['El código mostrado es el header de la respuesta, no uno generado en el cliente (test)', 'Los toasts de error de la API muestran el código y se puede copiar', 'Sin cambios para errores del camino Supabase'] },
+  { id: 'WEB-061', fase: 6, titulo: 'Pestaña Métricas del superadmin', agente: 'dev-frontend', dep: ['WEB-027', 'WEB-042', 'API-128'], est: 'L', done: true,
+    desc: '`pages/superadmin/MetricasTab.tsx`: KPIs de uso, negocio y operación (§5.2 de la spec) con selector de rango, granularidad día/semana/mes y filtro por sociedad. Cada número muestra la definición del catálogo (`GET /superadmin/metricas/catalogo`) en un tooltip, `calculado_at`, y un aviso cuando `completo=false`, cuando el rango mezcla versiones o cuando la cobertura de auditoría es < 100%. Series en el tiempo con una librería de gráficos liviana cargada en un chunk aparte (justificarla en el PR; hoy no hay ninguna). Bloque "Avance de la migración" con `escrituras_por_origen`. Filtros en la URL.',
+    ok: ['Ningún KPI sin definición visible', 'Estados de carga, vacío, error e incompleto probados', 'El chunk de gráficos no entra en el bundle inicial', 'Un link con filtros abre la misma vista'] },
+  { id: 'WEB-062', fase: 6, titulo: 'Pestaña Auditoría y vista de traza', agente: 'dev-frontend', dep: ['WEB-027', 'WEB-060', 'API-127'], est: 'L', done: true,
+    desc: '`pages/superadmin/AuditoriaTab.tsx`: tabla con los filtros de `GET /superadmin/auditoria` (en la URL) y paginación keyset ("cargar más", no números de página). Detalle en panel lateral con diff campo a campo antes/después; pide el motivo antes de pedir el detalle salvo para las tablas sin motivo que informa la API; en tablas clínicas muestra que el campo cambió (huella), no el texto. Línea de tiempo de un registro. Vista `/superadmin/trazas/:requestId` con todo lo que dejó un request, accesible pegando el código de soporte. Export CSV con confirmación (y motivo si incluye datos). La pestaña **Actividad** enlaza a la auditoría filtrada por usuario.',
+    ok: ['El listado nunca pide `datos_*`', 'Sin motivo no se hace el request del detalle sensible', 'Pegar un código de soporte completo abre su traza', 'Tests de componentes del diff (alta, cambio, baja)'] },
+  { id: 'WEB-063', fase: 6, titulo: 'Pestaña Seguridad y salud', agente: 'dev-frontend', dep: ['WEB-027', 'API-124', 'API-128'], est: 'M', done: true,
+    desc: '`pages/superadmin/SeguridadTab.tsx`: eventos de seguridad filtrables por tipo, severidad, usuario y sociedad, con los umbrales de §4 resaltados; estado de jobs (última corrida, duración, error), último sello y resultado de la verificación con botón "Verificar rango", 5xx y p95 de la última hora desde `/superadmin/salud`. Los eventos `crítica` se muestran como banner en todo el panel superadmin.',
+    ok: ['Un `auditoria_alterada` en los datos de prueba muestra el banner en todas las pestañas', 'Cada evento enlaza a su traza por `request_id`', 'Estados de carga, vacío y error probados'] },
 ]
 
 const EST = { S: 'S (½ día)', M: 'M (1–2 días)', L: 'L (3–5 días)', XL: 'XL (> 1 semana, partir en sub-PRs)' }
@@ -193,6 +207,7 @@ API-040 ──▶ WEB-010 (slice)
 API-05x ──▶ WEB-02x (un dominio a la vez; el flag se prende en prod ~1 semana después de cada merge)
 API-070 ──▶ WEB-031      API-085 ──▶ WEB-032      API-012/032 ──▶ WEB-030
 WEB-050 (todo por API) ──▶ API-101 (movimiento de datos) ──▶ WEB-051 como smoke test
+API-121 ──▶ WEB-060      API-128 ──▶ WEB-061      API-127 ──▶ WEB-062      API-124/128 ──▶ WEB-063
 \`\`\`
 
 `

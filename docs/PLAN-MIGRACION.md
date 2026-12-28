@@ -3,7 +3,7 @@
 > Generado por `scripts/gen-tickets.ts` (`node scripts/gen-tickets.ts`). Para marcar un ticket
 > como hecho, poner `done: true` en la lista y regenerar.
 
-**Progreso:** 5/22 tickets. Las dependencias `API-*` viven en el repo `harasmanager-api`
+**Progreso:** 12/26 tickets. Las dependencias `API-*` viven en el repo `harasmanager-api`
 (`docs/PLAN-MIGRACION.md` de ese repo tiene el plan completo del backend y los ADRs).
 
 ## Principios
@@ -21,6 +21,7 @@ API-040 ──▶ WEB-010 (slice)
 API-05x ──▶ WEB-02x (un dominio a la vez; el flag se prende en prod ~1 semana después de cada merge)
 API-070 ──▶ WEB-031      API-085 ──▶ WEB-032      API-012/032 ──▶ WEB-030
 WEB-050 (todo por API) ──▶ API-101 (movimiento de datos) ──▶ WEB-051 como smoke test
+API-121 ──▶ WEB-060      API-128 ──▶ WEB-061      API-127 ──▶ WEB-062      API-124/128 ──▶ WEB-063
 ```
 
 ## Fase 0 — Fundaciones
@@ -51,11 +52,11 @@ Un service por ticket, de menor a mayor riesgo, en el mismo orden que el repo ap
 | 🟡 | [WEB-020](tickets/WEB-020-migrar-catalogoservice.md) | Migrar catalogoService | `migrador-services` | WEB-010, API-050 | S |
 | 🟡 | [WEB-021](tickets/WEB-021-migrar-caballoservice-y-vetlimiteservice.md) | Migrar caballoService (y vetLimiteService) | `migrador-services` | WEB-020, API-052, API-063 | L |
 | 🟡 | [WEB-022](tickets/WEB-022-migrar-camposervice-tagservice-marcaservice-empres.md) | Migrar campoService, tagService, marcaService, empresaService | `migrador-services` | WEB-021, API-053, API-054, API-051 | S |
-| ⬜ | [WEB-023](tickets/WEB-023-migrar-crianzaservice-completo-y-vaciar-crianzasto.md) | Migrar crianzaService completo y vaciar crianzaStore de reglas | `migrador-services` | WEB-021, API-057 | XL |
-| ⬜ | [WEB-024](tickets/WEB-024-migrar-historialservice.md) | Migrar historialService | `migrador-services` | WEB-021, API-056 | M |
-| ⬜ | [WEB-025](tickets/WEB-025-migrar-sanidadservice-y-sacar-la-logica-de-los-mod.md) | Migrar sanidadService y sacar la lógica de los modales | `migrador-services` | WEB-024, API-058 | M |
-| ⬜ | [WEB-026](tickets/WEB-026-migrar-torneoservice.md) | Migrar torneoService | `migrador-services` | WEB-022, API-059 | S |
-| ⬜ | [WEB-027](tickets/WEB-027-migrar-adminservice-superadminservice-moduloservic.md) | Migrar adminService, superAdminService, moduloService, perfilService, transferEmpresaService | `migrador-services` | WEB-022, API-061, API-062, API-032 | M |
+| 🟡 | [WEB-023](tickets/WEB-023-migrar-crianzaservice-completo-y-vaciar-crianzasto.md) | Migrar crianzaService completo y vaciar crianzaStore de reglas | `migrador-services` | WEB-021, API-057 | XL |
+| ✅ | [WEB-024](tickets/WEB-024-migrar-historialservice.md) | Migrar historialService | `migrador-services` | WEB-021, API-056 | M |
+| ✅ | [WEB-025](tickets/WEB-025-migrar-sanidadservice-y-sacar-la-logica-de-los-mod.md) | Migrar sanidadService y sacar la lógica de los modales | `migrador-services` | WEB-024, API-058 | M |
+| 🟡 | [WEB-026](tickets/WEB-026-migrar-torneoservice.md) | Migrar torneoService | `migrador-services` | WEB-022, API-059 | S |
+| 🟡 | [WEB-027](tickets/WEB-027-migrar-adminservice-superadminservice-moduloservic.md) | Migrar adminService, superAdminService, moduloService, perfilService, transferEmpresaService | `migrador-services` | WEB-022, API-061, API-062, API-032 | M |
 | ✅ | [WEB-028](tickets/WEB-028-migrar-notificacionservice-leadsservice-terminosse.md) | Migrar notificacionService, leadsService, terminosService | `migrador-services` | WEB-020, API-060, API-064 | S |
 
 ## Fase 3 — Auth, storage y pagos
@@ -64,9 +65,9 @@ Perfil desde /me, signed URLs desde la API, checkout por la API.
 
 | | Ticket | Título | Agente | Depende de | Est. |
 |---|---|---|---|---|---|
-| ⬜ | [WEB-030](tickets/WEB-030-useauth-perfil-y-modulos-desde-me.md) | useAuth: perfil y módulos desde /me | `dev-frontend` | WEB-027, API-012, API-032 | M |
-| ⬜ | [WEB-031](tickets/WEB-031-storage-via-signed-urls-de-la-api-foto-fichahistor.md) | Storage vía signed URLs de la API (foto, fichaHistorica, imágenes de consulta) | `migrador-services` | WEB-024, API-070 | M |
-| ⬜ | [WEB-032](tickets/WEB-032-suscripcion-vet-por-la-api-checkout-y-cancelar.md) | Suscripción vet por la API (checkout y cancelar) | `migrador-services` | WEB-021, API-085 | S |
+| ✅ | [WEB-030](tickets/WEB-030-useauth-perfil-y-modulos-desde-me.md) | useAuth: perfil y módulos desde /me | `dev-frontend` | WEB-027, API-012, API-032 | M |
+| 🟡 | [WEB-031](tickets/WEB-031-storage-via-signed-urls-de-la-api-foto-fichahistor.md) | Storage vía signed URLs de la API (foto, fichaHistorica, imágenes de consulta) | `migrador-services` | WEB-024, API-070 | M |
+| 🟡 | [WEB-032](tickets/WEB-032-suscripcion-vet-por-la-api-checkout-y-cancelar.md) | Suscripción vet por la API (checkout y cancelar) | `migrador-services` | WEB-021, API-085 | S |
 
 ## Fase 4 — Infra y seguridad
 
@@ -76,7 +77,7 @@ CSP, Vercel con Terraform, e2e.
 |---|---|---|---|---|---|
 | 🟡 | [WEB-040](tickets/WEB-040-csp-y-headers-con-el-origen-de-la-api.md) | CSP y headers con el origen de la API | `dev-frontend` | WEB-002 | S |
 | ⬜ | [WEB-041](tickets/WEB-041-vercel-con-terraform-proyecto-y-variables-por-ambi.md) | Vercel con Terraform: proyecto y variables por ambiente | `dev-frontend` | WEB-001 | S |
-| ⬜ | [WEB-042](tickets/WEB-042-code-splitting-y-chunk-de-la-api.md) | Code splitting y chunk de la API | `dev-frontend` | WEB-021 | S |
+| 🟡 | [WEB-042](tickets/WEB-042-code-splitting-y-chunk-de-la-api.md) | Code splitting y chunk de la API | `dev-frontend` | WEB-021 | S |
 
 ## Fase 5 — Cutover y limpieza
 
@@ -85,7 +86,18 @@ Borrar el camino Supabase dominio por dominio; sacar supabase-js de todo salvo A
 | | Ticket | Título | Agente | Depende de | Est. |
 |---|---|---|---|---|---|
 | ⬜ | [WEB-050](tickets/WEB-050-cutover-del-front-borrar-el-camino-supabase-domini.md) | Cutover del front: borrar el camino Supabase dominio por dominio | `migrador-services` | WEB-020, WEB-021, WEB-022, WEB-023, WEB-024, WEB-025, WEB-026, WEB-027, WEB-028, WEB-030, WEB-031, WEB-032 | M |
-| ⬜ | [WEB-051](tickets/WEB-051-smoke-e2e-con-playwright-contra-staging.md) | Smoke e2e con Playwright contra staging | `qa-frontend` | WEB-030 | M |
+| 🟡 | [WEB-051](tickets/WEB-051-smoke-e2e-con-playwright-contra-staging.md) | Smoke e2e con Playwright contra staging | `qa-frontend` | WEB-030 | M |
+
+## Fase 6 — Superadmin: métricas y trazabilidad
+
+Pestañas nuevas del panel superadmin sobre la Fase 12 del repo api. Spec: `docs/METRICAS-TRAZABILIDAD.md` del repo api. Es UI nueva, no una migración: acá los componentes sí cambian, y solo existe el camino API (sin flag ni camino Supabase).
+
+| | Ticket | Título | Agente | Depende de | Est. |
+|---|---|---|---|---|---|
+| ✅ | [WEB-060](tickets/WEB-060-codigo-de-soporte-en-los-errores-x-request-id-de-l.md) | Código de soporte en los errores (X-Request-ID de la respuesta) | `dev-frontend` | WEB-004, API-121 | S |
+| ✅ | [WEB-061](tickets/WEB-061-pestana-metricas-del-superadmin.md) | Pestaña Métricas del superadmin | `dev-frontend` | WEB-027, WEB-042, API-128 | L |
+| ✅ | [WEB-062](tickets/WEB-062-pestana-auditoria-y-vista-de-traza.md) | Pestaña Auditoría y vista de traza | `dev-frontend` | WEB-027, WEB-060, API-127 | L |
+| ✅ | [WEB-063](tickets/WEB-063-pestana-seguridad-y-salud.md) | Pestaña Seguridad y salud | `dev-frontend` | WEB-027, API-124, API-128 | M |
 
 ## Inventario de services a migrar
 

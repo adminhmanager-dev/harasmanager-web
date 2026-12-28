@@ -6,7 +6,7 @@
 | **Agente sugerido** | `migrador-services` |
 | **Depende de** | `WEB-024`, `API-058` |
 | **Estimación** | M (1–2 días) |
-| **Estado** | ⬜ Pendiente |
+| **Estado** | ✅ Hecho |
 
 ## Qué hay que hacer
 
@@ -14,8 +14,8 @@
 
 ## Terminado cuando
 
-- [ ] Los dos modales solo arman el payload y muestran el resultado
-- [ ] Ambos caminos testeados
+- [x] Los dos modales solo arman el payload y muestran el resultado
+- [x] Ambos caminos testeados
 
 ## Notas para quien lo implemente
 

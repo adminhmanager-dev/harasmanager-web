@@ -6,7 +6,7 @@
 | **Agente sugerido** | `migrador-services` |
 | **Depende de** | `WEB-021`, `API-057` |
 | **Estimación** | XL (> 1 semana, partir en sub-PRs) |
-| **Estado** | ⬜ Pendiente |
+| **Estado** | 🟡 Parcial |
 
 ## Qué hay que hacer
 

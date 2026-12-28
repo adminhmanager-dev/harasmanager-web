@@ -6,7 +6,7 @@
 | **Agente sugerido** | `dev-frontend` |
 | **Depende de** | `WEB-021` |
 | **Estimación** | S (½ día) |
-| **Estado** | ⬜ Pendiente |
+| **Estado** | 🟡 Parcial |
 
 ## Qué hay que hacer
 
