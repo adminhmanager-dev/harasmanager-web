@@ -4,6 +4,7 @@ import { getSupabaseClient } from '../lib/supabase'
 import { useAuthStore } from '../store/authStore'
 import { getMisAccesos } from '../services/moduloService'
 import { perfilService } from '../services/perfilService'
+import { destinoError } from '../utils/error'
 import { tieneAccesoModulo } from '../utils/modulos'
 import type { ModuloCodigo } from '../types/modulo'
 
@@ -68,10 +69,16 @@ export async function cargarPerfilProd(
       catRol?.nombre ?? null
     )
     store.setLoading(false)
-  } catch {
-    // Si falla la carga del perfil, limpiar todo: session quedaba seteada
-    // sin perfil, la UI se veía logueada pero las queries salían como anon.
-    store.clear()
+  } catch (e) {
+    // Sin sesión (venció o se cerró mientras cargaba) no hay nada que reintentar.
+    if (destinoError(e) === 'sesion' || !useAuthStore.getState().session) {
+      store.clear()
+      return
+    }
+    // La sesión de Supabase sigue viva: borrarla solo del store no sirve, porque el próximo evento
+    // de auth (volver a la pestaña) la repone sin perfil y la app queda cargando para siempre.
+    // Los guards muestran el error con `EsperaPerfil` y no dejan pasar sin perfil.
+    store.setErrorPerfil(e)
   }
 }
 
@@ -215,6 +222,12 @@ export function useAuth() {
     return { session: data.session }
   }
 
+  const reintentarPerfil = async () => {
+    if (!store.user?.id) return
+    store.setErrorPerfil(null)
+    await cargarPerfilProd(store.user.id, getSupabaseClient())
+  }
+
   const signOut = async () => {
     const supabase = getSupabaseClient()
     // scope: 'local' para no revocar refresh tokens de otros dispositivos.
@@ -230,6 +243,8 @@ export function useAuth() {
     sociedadActiva: store.sociedadActiva,
     rol: store.rol,
     loading: store.loading,
+    errorPerfil: store.errorPerfil,
+    reintentarPerfil,
     tieneModulo: (codigo: ModuloCodigo) => tieneAccesoModulo(store.rol, store.modulos, codigo),
     isAuthenticated: !!store.session,
     signIn,

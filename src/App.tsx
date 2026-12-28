@@ -9,6 +9,7 @@ import TerminosModal from './components/ui/TerminosModal'
 import LimiteCaballosVetModal from './components/domain/LimiteCaballosVetModal'
 import ToastContainer from './components/ui/ToastContainer'
 import AppLayout from './components/layout/AppLayout'
+import EsperaPerfil from './components/layout/EsperaPerfil'
 import LoginPage from './pages/auth/LoginPage'
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
 import ResetPasswordPage from './pages/auth/ResetPasswordPage'
@@ -62,11 +63,7 @@ function RootRedirect() {
   const perfilCargado = useAuthStore((s) => s.perfilCargado)
 
   if (loading || (session && !perfilCargado)) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Spinner size="lg" />
-      </div>
-    )
+    return <EsperaPerfil />
   }
 
   if (!isAuthenticated) return <Navigate to="/landing" replace />
@@ -135,11 +132,7 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 
   // Esperar mientras carga la sesión, el perfil del usuario, o la verificación de términos
   if (loading || (session && !perfilCargado) || checkandoTerminos || !limiteVerificado) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Spinner size="lg" />
-      </div>
-    )
+    return <EsperaPerfil />
   }
 
   if (!isAuthenticated) return <Navigate to="/login" replace />
@@ -219,11 +212,7 @@ function RequireSuperAdmin() {
 
   // Esperar mientras carga la sesión o el perfil del usuario
   if (loading || (session && !perfilCargado)) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Spinner size="lg" />
-      </div>
-    )
+    return <EsperaPerfil />
   }
 
   if (!isAuthenticated) return <Navigate to="/login" replace />
