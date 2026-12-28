@@ -93,11 +93,33 @@ describe('por la API', () => {
     expect(useAuthStore.getState()).toMatchObject({ rol: 'veterinario', modulos: {} })
   })
 
-  it('si falla /me, limpia la sesión del store', async () => {
+  it('si falla /me, conserva la sesión y guarda el error para poder reintentar', async () => {
     preparar('api', null, true)
-    h.get.mockRejectedValue(new Error('caída'))
+    const ok = h.get.getMockImplementation()!
+    const caida = new Error('caída')
+    h.get.mockRejectedValue(caida)
     useAuthStore.setState({ session: {} as never })
     await cargar()
-    expect(useAuthStore.getState()).toMatchObject({ session: null, rol: null, sociedadActiva: null })
+    expect(useAuthStore.getState()).toMatchObject({ session: {}, rol: null, perfilCargado: false, errorPerfil: caida })
+
+    useAuthStore.getState().setErrorPerfil(null)
+    h.get.mockImplementation(ok)
+    await cargar()
+    expect(useAuthStore.getState()).toMatchObject({ rol: 'piloto', perfilCargado: true, errorPerfil: null })
+  })
+
+  it('si la sesión venció (401), limpia el store', async () => {
+    preparar('api', null, true)
+    h.get.mockRejectedValue(Object.assign(new Error('vencido'), { status: 401 }))
+    useAuthStore.setState({ session: {} as never })
+    await cargar()
+    expect(useAuthStore.getState()).toMatchObject({ session: null, perfilCargado: false, errorPerfil: null })
+  })
+
+  it('si se cerró la sesión mientras cargaba, no deja un error colgado', async () => {
+    preparar('api', null, true)
+    h.get.mockRejectedValue(new Error('caída'))
+    await cargar()
+    expect(useAuthStore.getState()).toMatchObject({ session: null, errorPerfil: null })
   })
 })

@@ -14,13 +14,15 @@ interface AuthState {
   sociedadActiva: Sociedad | null
   rol: string | null
   loading: boolean
-  perfilCargado: boolean        // true cuando cargarPerfilProd terminó (éxito o error)
+  perfilCargado: boolean        // true cuando cargarPerfilProd terminó bien
+  errorPerfil: unknown          // por qué falló la última carga del perfil; null si no falló
   modulos: Partial<Record<ModuloCodigo, AccesoModulo>>
   setSession: (session: Session | null) => void
   setSociedadActiva: (sociedad: Sociedad | null, rol: string | null) => void
   setRolSuperAdmin: () => void
   setRolVeterinario: () => void
   setPerfilCargado: () => void
+  setErrorPerfil: (error: unknown) => void
   setLoading: (v: boolean) => void
   setModulos: (modulos: Partial<Record<ModuloCodigo, AccesoModulo>>) => void
   setModuloUsuario: (codigo: ModuloCodigo, valor: boolean) => void
@@ -34,6 +36,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   rol: null,
   loading: true,
   perfilCargado: false,
+  errorPerfil: null,
   modulos: {},
 
   setSession: (session) =>
@@ -54,6 +57,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   setPerfilCargado: () => set({ perfilCargado: true }),
 
+  setErrorPerfil: (errorPerfil) => set({ errorPerfil }),
+
   setLoading: (v) => set({ loading: v }),
 
   setModulos: (modulos) => set({ modulos }),
@@ -71,6 +76,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       rol: null,
       loading: false,
       perfilCargado: false,
+      errorPerfil: null,
       modulos: {},
     }),
 }))
